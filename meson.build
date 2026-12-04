@@ -22,3 +22,7 @@ browser_test = executable('browser-test', 'tests/browser.cpp', 'src/files.cpp',
   build_by_default: get_option('build_tests'))
 test('Selection, view switching and folder opening', browser_test)
 test('Command-line help', manager, args: ['--help'])
+
+trash_test = executable('trash-test', 'tests/trash.cpp', 'src/files.cpp', dependencies: gio,
+  include_directories: include_directories('src'), build_by_default: get_option('build_tests'))
+test('Home and per-volume Trash restore and conflict handling', trash_test)
