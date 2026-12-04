@@ -21,6 +21,10 @@ meson compile -C build
 meson test -C build
 ```
 
+Click a file to select it, double-click to open it, or right-click to select
+it and open its actions. The Menu key and Shift+F10 open actions for the
+focused file.
+
 Use **Back** and **Forward** (Alt+Left and Alt+Right) to revisit folders.
 Ctrl+L edits the location. F2 renames the selected entry. **Select multiple**
 toggles individual files and folders. Choose **More → Cut**, navigate to

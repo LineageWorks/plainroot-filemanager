@@ -1,6 +1,7 @@
 #define main filemanager_main
 #include "../src/main.cpp"
 #undef main
+#include <plainroot/ui/accessibility.h>
 
 #include <glib/gstdio.h>
 
@@ -59,7 +60,22 @@ int main() {
   assert(browser->show_hidden && g_file_equal(browser->folder, root));
   assert(browser->rows.size() == 2 && browser->rows[1].entry.name == ".hidden");
   assert(browser->rows[1].entry.size == 7 && browser->rows[1].entry.modified >= 0);
-  browser->select(browser->rows[1]);
+  // A context request on an unselected row selects it and opens its menu.
+  const auto right_click = [&](Widget *widget) {
+    plainroot_ui_rect_v1 rect{sizeof(rect), 0, 0, 0, 0};
+    assert(plainroot_ui_context_layout_v1(context, &bounds) == PLAINROOT_UI_RESULT_OK);
+    assert(plainroot_ui_widget_visual_bounds_v1(widget, &rect) == PLAINROOT_UI_RESULT_OK);
+    assert(plainroot_ui_context_request_context_menu_v1(
+        context, 0, rect.x + rect.width / 2, rect.y + rect.height / 2));
+  };
+  const auto menu_visible = [&] {
+    const Widget *menu = nullptr;
+    return plainroot_ui_context_accessible_surface_v1(context, 1, &menu) == PLAINROOT_UI_RESULT_OK && menu != nullptr;
+  };
+  right_click(browser->rows[1].control);
+  assert(menu_visible());
+  plainroot_toolkit_file_actions_close_v1(browser->actions);
+
   uint8_t visible = 0;
   assert(plainroot_ui_widget_get_visible_v1(browser->preview_panel, &visible) == PLAINROOT_UI_RESULT_OK && visible);
   assert(browser->selected && browser->selected->entry.name == ".hidden");
@@ -109,6 +125,16 @@ int main() {
     info.struct_size = sizeof(info);
     assert(plainroot_ui_widget_accessibility_v1(browser->selected->control, &info) == PLAINROOT_UI_RESULT_OK);
     assert(info.state & PLAINROOT_UI_WIDGET_STATE_CHECKED);
+    assert(!menu_visible());
+    auto *target = browser->selected->control;
+    assert(plainroot_ui_widget_accessibility_perform_action_v1(
+        target, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) == PLAINROOT_UI_RESULT_OK);
+    assert(!menu_visible());
+    assert(plainroot_ui_widget_accessibility_perform_action_v1(
+        target, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) == PLAINROOT_UI_RESULT_OK);
+    assert(plainroot_ui_context_request_context_menu_v1(context, 1, 0, 0));
+    assert(menu_visible());
+    plainroot_toolkit_file_actions_close_v1(browser->actions);
   }
   // A mounted drive appears in Places and can be opened from the compact menu.
   browser->update_drives({child_path});

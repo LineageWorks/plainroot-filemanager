@@ -801,6 +801,12 @@ struct Browser : std::enable_shared_from_this<Browser> {
             row.browser->select(row);
             row.browser->open_selected();
           }, &row);
+      plainroot_ui_widget_set_context_menu_handler_v1(row.control,
+          [](void *data, Widget *anchor) {
+            auto &row = *static_cast<Row *>(data);
+            row.browser->select(row);
+            row.browser->show_actions(anchor);
+          }, &row);
       add(listing, row.control);
       g_autoptr(GFile) source = in_trash() ? g_file_new_for_path(row.entry.name.c_str())
                                            : g_file_get_child(folder, row.entry.name.c_str());
@@ -874,7 +880,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
     self.redraw();
   }
 
-  static void activate(void *data, Widget *anchor) {
+  static void activate(void *data, Widget *) {
     auto &row = *static_cast<Row *>(data);
     auto &self = *row.browser;
     if (self.multiple && self.marked.erase(row.entry.name)) {
@@ -889,7 +895,6 @@ struct Browser : std::enable_shared_from_this<Browser> {
       return;
     }
     self.select(row, self.multiple);
-    if (!self.multiple) self.show_actions(anchor);
   }
 
   void show_actions(Widget *anchor) {

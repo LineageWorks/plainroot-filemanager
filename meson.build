@@ -4,8 +4,8 @@ project('plainroot-filemanager', 'cpp', version: '0.1.0',
 
 gio = dependency('gio-2.0', version: '>= 2.66')
 storage = dependency('plainroot-storage-client')
-ui = dependency('plainroot-ui', version: '>= 0.41.0')
-toolkit = dependency('plainroot-toolkit', version: '>= 0.27.0')
+ui = dependency('plainroot-ui', version: '>= 0.43.0')
+toolkit = dependency('plainroot-toolkit', version: '>= 0.28.0')
 localization = dependency('plainroot-i18n')
 preview = dependency('plainroot-toolkit-file-preview', version: '>= 0.4.0')
 manager = executable('plainroot-filemanager', 'src/main.cpp', 'src/files.cpp',
