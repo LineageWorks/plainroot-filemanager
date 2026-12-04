@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=File Manager
+Name[de]=Dateiverwaltung
+Name[ru]=Файловый менеджер
+Name[ar]=مدير الملفات
+Name[he]=מנהל הקבצים
+Exec=plainroot-filemanager %f
+Icon=system-file-manager
+Terminal=false
+Categories=System;FileTools;FileManager;
+MimeType=inode/directory;
+StartupNotify=true
