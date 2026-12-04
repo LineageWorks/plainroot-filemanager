@@ -2,6 +2,7 @@
 
 #include <plainroot/i18n/i18n.h>
 #include <plainroot/toolkit/toolkit.h>
+#include <plainroot/toolkit/browser_navigation.hpp>
 #include <plainroot/toolkit/file_preview.h>
 #include <plainroot/toolkit/tile_images.h>
 #include <plainroot/toolkit/directory_watch.h>
@@ -97,6 +98,8 @@ struct Browser : std::enable_shared_from_this<Browser> {
   Widget *original_line{}, *deleted_line{};
   std::vector<std::string> history, cut_paths, mounts;
   std::set<std::string> marked, reveal_names;
+  std::string range_anchor;
+  bool focus_listing_after_load = false;
   std::vector<std::unique_ptr<Crumb>> drive_places;
   std::vector<Widget *> drive_controls;
   size_t history_index = 0;
@@ -414,6 +417,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
 
   void shortcuts() {
     plainroot_toolkit_shortcut_v1 keys[] = {
+      {sizeof(keys[0]), "previous-directory", nullptr, PLAINROOT_TOOLKIT_KEY_BACKSPACE, 0, 0, nullptr, this},
       {sizeof(keys[0]), "back", nullptr, PLAINROOT_TOOLKIT_KEY_LEFT, PLAINROOT_TOOLKIT_SHORTCUT_ALT, 0, nullptr, this},
       {sizeof(keys[0]), "forward", nullptr, PLAINROOT_TOOLKIT_KEY_RIGHT, PLAINROOT_TOOLKIT_SHORTCUT_ALT, 0, nullptr, this},
       {sizeof(keys[0]), "location", nullptr, 'l', PLAINROOT_TOOLKIT_SHORTCUT_CONTROL, 0, nullptr, this},
@@ -424,7 +428,8 @@ struct Browser : std::enable_shared_from_this<Browser> {
     };
     for (auto &key : keys) key.callback = [](void *p, auto *, auto *, const char *id) {
       auto &self = *static_cast<Browser *>(p);
-      if (!strcmp(id, "back")) self.travel(-1);
+      if (!strcmp(id, "previous-directory")) self.go_back();
+      else if (!strcmp(id, "back")) self.travel(-1);
       else if (!strcmp(id, "forward")) self.travel(1);
       else if (!strcmp(id, "location")) self.edit(Form::Location);
       else if (!strcmp(id, "rename")) self.edit(Form::Rename);
@@ -439,6 +444,17 @@ struct Browser : std::enable_shared_from_this<Browser> {
     plainroot_ui_widget_get_visible_v1(form, &visible);
     if (window) plainroot_toolkit_window_set_shortcuts_v1(window, keys,
         visible ? std::size(keys) - 3 : std::size(keys));
+  }
+
+  void go_back() {
+    if (!folder) return;
+    focus_listing_after_load = true;
+    if (history_index > 0) travel(-1);
+    else {
+      g_autoptr(GFile) parent = g_file_get_parent(folder);
+      if (parent) visit(parent);
+      else focus_listing_after_load = false;
+    }
   }
 
   void travel(int step) {
@@ -631,6 +647,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
     plainroot_ui_widget_set_enabled_v1(back, history_index > 0);
     plainroot_ui_widget_set_enabled_v1(forward, history_index + 1 < history.size());
     marked.clear();
+    range_anchor.clear();
     reveal_names.clear();
     properties_path.clear();
     plainroot_toolkit_file_actions_close_v1(actions);
@@ -746,6 +763,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
         static_cast<std::vector<files::Entry> *>(g_task_propagate_pointer(task, &error)));
     if (!entries) {
       std::vector<files::Entry> empty;
+      self->focus_listing_after_load = false;
       self->show_entries(empty);
       self->message(error->message);
     } else {
@@ -759,6 +777,12 @@ struct Browser : std::enable_shared_from_this<Browser> {
       else {
         plainroot_toolkit_tile_images_invalidate_v1(self->tiles);
         if (self->selected) self->select(*self->selected, true);
+      }
+      if (self->focus_listing_after_load) {
+        self->focus_listing_after_load = false;
+        if (!self->rows.empty())
+          plainroot_ui_widget_accessibility_perform_action_v1(self->rows.front().control,
+              PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
       }
       if (!self->reveal_names.empty()) {
         self->marked.clear();
@@ -795,15 +819,22 @@ struct Browser : std::enable_shared_from_this<Browser> {
       row.control = plainroot_ui_selection_tile_create_v1(context,
           row.entry.directory ? PLAINROOT_UI_ICON_FOLDER : PLAINROOT_UI_ICON_INSERT_DRIVE_FILE,
           row.entry.display_name.c_str(), row.entry.display_name.size(), grid, 0, 0, activate, &row);
-      plainroot_ui_widget_set_click_handlers_v1(row.control, activate,
-          [](void *data, Widget *) {
+      plainroot_ui_widget_set_click_handler_v2(row.control,
+          [](void *data, Widget *, uint32_t mods, uint32_t count) {
             auto &row = *static_cast<Row *>(data);
-            row.browser->select(row);
-            row.browser->open_selected();
+            auto &self = *row.browser;
+            if (count == 2) {
+              self.select(row);
+              self.open_selected();
+            } else {
+              self.select_with_modifiers(row, mods, self.multiple);
+            }
           }, &row);
+      plainroot_ui_widget_set_input_callbacks_v1(row.control, entry_key, nullptr, nullptr, &row);
       plainroot_ui_widget_set_context_menu_handler_v1(row.control,
           [](void *data, Widget *anchor) {
             auto &row = *static_cast<Row *>(data);
+            row.browser->range_anchor = row.entry.name;
             row.browser->select(row);
             row.browser->show_actions(anchor);
           }, &row);
@@ -880,10 +911,23 @@ struct Browser : std::enable_shared_from_this<Browser> {
     self.redraw();
   }
 
-  static void activate(void *data, Widget *) {
-    auto &row = *static_cast<Row *>(data);
-    auto &self = *row.browser;
-    if (self.multiple && self.marked.erase(row.entry.name)) {
+  void select_with_modifiers(Row &row, uint32_t mods, bool toggle) {
+    auto &self = *this;
+    const bool control = mods & PLAINROOT_UI_MODIFIER_CONTROL;
+    if ((mods & PLAINROOT_UI_MODIFIER_SHIFT) && !control) {
+      const auto anchor = std::find_if(rows.begin(), rows.end(),
+          [&](const Row &candidate) { return candidate.entry.name == range_anchor; });
+      auto target = rows.begin() + (&row - rows.data());
+      if (anchor == rows.end()) range_anchor = row.entry.name;
+      auto start = anchor == rows.end() ? target : anchor;
+      marked.clear();
+      for (auto it = std::min(start, target); it <= std::max(start, target); ++it)
+        marked.insert(it->entry.name);
+      select(row, true);
+      return;
+    }
+    range_anchor = row.entry.name;
+    if ((toggle || control) && marked.erase(row.entry.name)) {
       plainroot_ui_selection_tile_set_selected_v1(row.control, false);
       self.selected = nullptr;
       for (auto &candidate : self.rows) if (self.marked.contains(candidate.entry.name)) {
@@ -894,7 +938,41 @@ struct Browser : std::enable_shared_from_this<Browser> {
       self.controls();
       return;
     }
-    self.select(row, self.multiple);
+    self.select(row, toggle || control);
+  }
+
+  static void activate(void *data, Widget *) {
+    auto &row = *static_cast<Row *>(data);
+    row.browser->select_with_modifiers(row, 0, row.browser->multiple);
+  }
+
+  static plainroot_ui_result_v1 entry_key(void *data, Widget *, const plainroot_ui_event_v1 *event,
+                                         uint8_t *handled) {
+    auto &row = *static_cast<Row *>(data);
+    auto &self = *row.browser;
+    if (event->type != PLAINROOT_UI_EVENT_KEY_DOWN ||
+        event->modifiers & (PLAINROOT_UI_MODIFIER_ALT | PLAINROOT_UI_MODIFIER_SUPER))
+      return PLAINROOT_UI_RESULT_OK;
+    if (event->key == PLAINROOT_UI_KEY_ENTER && !event->modifiers) {
+      self.focus_listing_after_load = row.entry.directory;
+      self.select(row);
+      self.open_selected();
+    } else if (event->key == PLAINROOT_UI_KEY_BACKSPACE && !event->modifiers) {
+      self.go_back();
+    } else if (event->key == PLAINROOT_UI_KEY_SPACE) {
+      self.select_with_modifiers(row, event->modifiers, true);
+    } else if (plainroot::toolkit::browser_navigation_key(event->key)) {
+      const auto target = plainroot::toolkit::browser_neighbor(self.rows.size(), &row - self.rows.data(),
+          event->key, [&](size_t i) { return self.rows[i].control; });
+      auto &next = self.rows[target];
+      plainroot_ui_widget_accessibility_perform_action_v1(next.control, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+      if (!(event->modifiers & PLAINROOT_UI_MODIFIER_CONTROL)) {
+        if (self.range_anchor.empty()) self.range_anchor = row.entry.name;
+        self.select_with_modifiers(next, event->modifiers, false);
+      }
+    } else return PLAINROOT_UI_RESULT_OK;
+    *handled = PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT;
+    return PLAINROOT_UI_RESULT_OK;
   }
 
   void show_actions(Widget *anchor) {
@@ -909,7 +987,11 @@ struct Browser : std::enable_shared_from_this<Browser> {
   void open_selected() {
     if (!selected || in_trash()) return;
     g_autoptr(GFile) target = g_file_get_child(folder, selected->entry.name.c_str());
-    if (selected->entry.directory) { visit(target); return; }
+    if (selected->entry.directory) {
+      focus_listing_after_load = true;
+      visit(target);
+      return;
+    }
     Browser &self = *this;
     g_autofree char *uri = g_file_get_uri(target);
     g_app_info_launch_default_for_uri_async(uri, nullptr, nullptr,

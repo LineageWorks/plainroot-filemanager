@@ -25,6 +25,13 @@ Click a file to select it, double-click to open it, or right-click to select
 it and open its actions. The Menu key and Shift+F10 open actions for the
 focused file.
 
+Arrow keys move through the list or grid. Enter opens the focused entry and
+Backspace returns to the previous folder. In a multiple-selection view,
+Shift-click or Shift+Arrow extends a range. Ctrl-click and Ctrl+Shift-click
+toggle individual entries, as does Space on the focused entry.
+The preview shows a randomly sampled frame for supported local videos.
+
+
 Use **Back** and **Forward** (Alt+Left and Alt+Right) to revisit folders.
 Ctrl+L edits the location. F2 renames the selected entry. **Select multiple**
 toggles individual files and folders. Choose **More → Cut**, navigate to

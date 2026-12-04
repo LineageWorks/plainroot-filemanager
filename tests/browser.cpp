@@ -154,6 +154,47 @@ int main() {
   g_autofree char *other = g_build_filename(directory, "other.txt", nullptr);
   assert(g_file_set_contents(source, "first", -1, nullptr) && g_file_set_contents(other, "second", -1, nullptr));
   assert(wait_until([&] { return browser->rows.size() == 3; }));
+  const auto key = [&](uint32_t key_code, uint32_t mods = 0) {
+    assert(plainroot_ui_context_layout_v1(context, &bounds) == PLAINROOT_UI_RESULT_OK);
+    plainroot_ui_event_v1 event{};
+    event.struct_size = sizeof(event);
+    event.type = PLAINROOT_UI_EVENT_KEY_DOWN;
+    event.key = key_code;
+    event.modifiers = mods;
+    assert(plainroot_ui_context_handle_event_v1(context, &event) == PLAINROOT_UI_RESULT_OK);
+  };
+  const auto click = [&](size_t index, uint32_t mods) {
+    assert(plainroot_ui_context_layout_v1(context, &bounds) == PLAINROOT_UI_RESULT_OK);
+    plainroot_ui_rect_v1 rect{sizeof(rect), 0, 0, 0, 0};
+    assert(plainroot_ui_widget_visual_bounds_v1(browser->rows[index].control, &rect) == PLAINROOT_UI_RESULT_OK);
+    plainroot_ui_event_v1 event{};
+    event.struct_size = sizeof(event);
+    event.type = PLAINROOT_UI_EVENT_POINTER_DOWN;
+    event.modifiers = mods;
+    event.x = rect.x + rect.width / 2;
+    event.y = rect.y + rect.height / 2;
+    assert(plainroot_ui_context_handle_event_v1(context, &event) == PLAINROOT_UI_RESULT_OK);
+    event.type = PLAINROOT_UI_EVENT_POINTER_UP;
+    // The modifiers from press survive a key being released before the button.
+    event.modifiers = 0;
+    assert(plainroot_ui_context_handle_event_v1(context, &event) == PLAINROOT_UI_RESULT_OK);
+  };
+  click(0, 0);
+  assert(browser->marked.size() == 1);
+  click(2, PLAINROOT_UI_MODIFIER_SHIFT);
+  assert(browser->marked.size() == 3);
+  click(1, PLAINROOT_UI_MODIFIER_CONTROL | PLAINROOT_UI_MODIFIER_SHIFT);
+  assert(browser->marked.size() == 2 && !browser->marked.contains("other.txt"));
+  key(PLAINROOT_UI_KEY_END);
+  assert(browser->marked == std::set<std::string>{"source.txt"});
+  key(PLAINROOT_UI_KEY_UP, PLAINROOT_UI_MODIFIER_SHIFT);
+  assert(browser->marked.size() == 2 && browser->marked.contains("other.txt"));
+  key(PLAINROOT_UI_KEY_HOME);
+  key(PLAINROOT_UI_KEY_ENTER);
+  assert(wait_until([&] { return !browser->pending && browser->history_index == 1; }));
+  // The empty folder has no entry widget to receive Backspace.
+  browser->go_back();
+  assert(wait_until([&] { return !browser->pending && browser->history_index == 0; }));
   browser->select(browser->rows.back());
   browser->edit(Browser::Form::Rename);
   plainroot_ui_widget_set_text_v1(browser->name, "final.txt", 9);
