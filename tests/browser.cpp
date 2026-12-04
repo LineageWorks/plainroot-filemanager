@@ -179,6 +179,36 @@ int main() {
     event.modifiers = 0;
     assert(plainroot_ui_context_handle_event_v1(context, &event) == PLAINROOT_UI_RESULT_OK);
   };
+  const auto drag = [&](size_t first, size_t last, uint32_t mods, bool cancel = false) {
+    assert(plainroot_ui_context_layout_v1(context, &bounds) == PLAINROOT_UI_RESULT_OK);
+    const auto send = [&](size_t index, uint32_t type) {
+      plainroot_ui_rect_v1 rect{sizeof(rect), 0, 0, 0, 0};
+      assert(plainroot_ui_widget_visual_bounds_v1(browser->rows[index].control, &rect) == PLAINROOT_UI_RESULT_OK);
+      plainroot_ui_event_v1 event{};
+      event.struct_size = sizeof(event);
+      event.type = type;
+      event.modifiers = mods;
+      event.x = rect.x + rect.width / 2;
+      event.y = rect.y + rect.height / 2;
+      assert(plainroot_ui_context_handle_event_v1(context, &event) == PLAINROOT_UI_RESULT_OK);
+    };
+    send(first, PLAINROOT_UI_EVENT_POINTER_DOWN);
+    send(last, PLAINROOT_UI_EVENT_POINTER_MOVE);
+    if (cancel) key(PLAINROOT_UI_KEY_ESCAPE);
+    send(last, PLAINROOT_UI_EVENT_POINTER_UP);
+  };
+  for (bool grid : {false, true}) {
+    browser->set_grid(grid);
+    click(0, 0);
+    drag(1, 2, 0, true);
+    assert(browser->marked == std::set<std::string>{"child"});
+    drag(1, 2, PLAINROOT_UI_MODIFIER_CONTROL);
+    assert(browser->marked.size() == 3);
+    drag(2, 1, 0);
+    const std::set<std::string> selected_files{"other.txt", "source.txt"};
+    assert(browser->marked == selected_files && g_file_equal(browser->folder, root));
+  }
+  browser->set_grid(false);
   click(0, 0);
   assert(browser->marked.size() == 1);
   click(2, PLAINROOT_UI_MODIFIER_SHIFT);

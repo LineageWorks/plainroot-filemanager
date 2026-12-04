@@ -342,6 +342,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
     });
     status = plainroot_ui_label_create_v1(context, "", 0, PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
     scroll = plainroot_ui_vertical_scroll_area_create_v1(context, 0, 0, 1);
+    plainroot_ui_widget_set_rubber_band_handler_v1(scroll, band_selected, this);
     listing = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
     close_form();
     auto *body = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_HORIZONTAL, 12, 1);
@@ -696,6 +697,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
     g_autoptr(GFile) parent = g_file_get_parent(folder);
     plainroot_ui_widget_set_enabled_v1(up, parent != nullptr);
     plainroot_toolkit_tile_images_clear_v1(tiles);
+    plainroot_ui_widget_set_rubber_band_handler_v1(scroll, band_selected, this);
     plainroot_ui_widget_remove_child_v1(scroll, listing);
     plainroot_ui_widget_destroy_subtree_v1(listing);
     rows.clear();
@@ -807,6 +809,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
     selected = nullptr;
     plainroot_toolkit_file_actions_close_v1(actions);
     plainroot_toolkit_tile_images_clear_v1(tiles);
+    plainroot_ui_widget_set_rubber_band_handler_v1(scroll, band_selected, this);
     plainroot_ui_widget_remove_child_v1(scroll, listing);
     plainroot_ui_widget_destroy_subtree_v1(listing);
     rows.clear();
@@ -909,6 +912,30 @@ struct Browser : std::enable_shared_from_this<Browser> {
     g_autofree char *native = row.entry.directory ? nullptr : g_file_get_path(target);
     plainroot_toolkit_file_preview_select_v1(self.preview, native);
     self.redraw();
+  }
+
+  static void band_selected(void *data, Widget *, const plainroot_ui_rect_v1 *bounds, uint32_t mods) {
+    auto &self = *static_cast<Browser *>(data);
+    if (!(mods & PLAINROOT_UI_MODIFIER_CONTROL)) self.marked.clear();
+    Row *last = nullptr;
+    for (auto &row : self.rows) {
+      if (plainroot::toolkit::browser_band_hits(*bounds, row.control)) {
+        self.marked.insert(row.entry.name);
+        last = &row;
+      }
+    }
+    if (last) {
+      self.range_anchor = last->entry.name;
+      plainroot_ui_widget_accessibility_perform_action_v1(last->control, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+      self.select(*last, true);
+    } else if (self.marked.empty()) {
+      self.selected = nullptr;
+      self.range_anchor.clear();
+      for (auto &row : self.rows) plainroot_ui_selection_tile_set_selected_v1(row.control, 0);
+      plainroot_ui_widget_set_visible_v1(self.preview_panel, 0);
+      plainroot_toolkit_file_preview_select_v1(self.preview, nullptr);
+      self.controls();
+    }
   }
 
   void select_with_modifiers(Row &row, uint32_t mods, bool toggle) {
