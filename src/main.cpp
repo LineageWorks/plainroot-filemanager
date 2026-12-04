@@ -3,10 +3,12 @@
 #include <plainroot/i18n/i18n.h>
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/toolkit/file_preview.h>
+#include <plainroot/toolkit/directory_watch.h>
 #include <plainroot/toolkit/file_actions.h>
 #include <plainroot/ui/ui.h>
 #include <plainroot/ui/style.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstring>
@@ -80,10 +82,13 @@ struct Browser : std::enable_shared_from_this<Browser> {
   Widget *name = nullptr;
   Widget *up = nullptr;
   GFile *folder = nullptr;
+  plainroot_toolkit_directory_watch *watch = nullptr;
+  bool refresh_again = false;
   GCancellable *pending = nullptr;
   std::vector<Row> rows;
 
   ~Browser() {
+    plainroot_toolkit_directory_watch_destroy_v1(watch);
     if (actions) plainroot_toolkit_file_actions_destroy_v1(actions);
     if (preview) plainroot_toolkit_file_preview_destroy_v1(preview);
     if (pending)
@@ -217,7 +222,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
         if (event == PLAINROOT_TOOLKIT_FILE_ACTION_OPEN) self.open_selected();
         else if (event == PLAINROOT_TOOLKIT_FILE_ACTION_CHANGED && path && self.folder) {
           g_autoptr(GFile) changed = g_file_new_for_path(path);
-          if (g_file_equal(changed, self.folder)) self.visit(self.folder);
+          if (g_file_equal(changed, self.folder)) self.refresh_folder();
         } else if (event == PLAINROOT_TOOLKIT_FILE_ACTION_ERROR && message) self.message(message);
         else if (event == PLAINROOT_TOOLKIT_FILE_ACTION_REDRAW) self.redraw();
       }, this);
@@ -322,8 +327,12 @@ struct Browser : std::enable_shared_from_this<Browser> {
     g_clear_object(&pending);
     pending = g_cancellable_new();
     g_set_object(&folder, target);
+    refresh_again = false;
+    plainroot_toolkit_directory_watch_destroy_v1(watch);
+    start_directory_watch();
     close_form();
     selected = nullptr;
+    plainroot_ui_scroll_area_set_offset_v1(scroll, 0, 0);
     plainroot_ui_widget_set_enabled_v1(open_button, 0);
     plainroot_ui_widget_set_enabled_v1(list_button, 0);
     plainroot_ui_widget_set_enabled_v1(grid_button, 0);
@@ -364,6 +373,29 @@ struct Browser : std::enable_shared_from_this<Browser> {
     add(scroll, listing);
     plainroot_ui_widget_set_visible_v1(listing, 0);
     message(tr("Loading folder…"));
+    load_entries();
+  }
+
+  void start_directory_watch() {
+    g_autofree char *native_path = g_file_get_path(folder);
+    watch = plainroot_toolkit_directory_watch_create_v1(native_path,
+        [](void *data, int unavailable) {
+          auto &self = *static_cast<Browser *>(data);
+          if (unavailable) {
+            plainroot_toolkit_directory_watch_destroy_v1(self.watch);
+            self.watch = nullptr;
+          }
+          self.refresh_folder();
+        }, this);
+  }
+
+  void refresh_folder() {
+    if (pending) { refresh_again = true; return; }
+    pending = g_cancellable_new();
+    load_entries();
+  }
+
+  void load_entries() {
     g_autoptr(GTask) task = g_task_new(folder, pending, loaded,
                                         new std::weak_ptr<Browser>(weak_from_this()));
     g_task_set_task_data(task, GINT_TO_POINTER(show_hidden), nullptr);
@@ -386,19 +418,32 @@ struct Browser : std::enable_shared_from_this<Browser> {
     auto *task = G_TASK(result);
     if (!self || g_task_get_cancellable(task) != self->pending)
       return;
+    g_clear_object(&self->pending);
     plainroot_ui_widget_set_enabled_v1(self->list_button, 1);
     plainroot_ui_widget_set_enabled_v1(self->grid_button, 1);
     g_autoptr(GError) error = nullptr;
     std::unique_ptr<std::vector<files::Entry>> entries(
         static_cast<std::vector<files::Entry> *>(g_task_propagate_pointer(task, &error)));
     if (!entries) {
+      std::vector<files::Entry> empty;
+      self->show_entries(empty);
       self->message(error->message);
-      return;
+    } else {
+      if (!self->watch) {
+        self->start_directory_watch();
+        if (self->watch) self->refresh_again = true;
+      }
+      self->show_entries(*entries);
     }
-    self->show_entries(*entries);
+    if (self->refresh_again) {
+      self->refresh_again = false;
+      self->refresh_folder();
+    }
   }
 
   void show_entries(std::vector<files::Entry> &entries) {
+    const std::string selected_name = selected ? selected->entry.name : std::string();
+    selected = nullptr;
     plainroot_toolkit_file_actions_close_v1(actions);
     plainroot_ui_widget_remove_child_v1(scroll, listing);
     plainroot_ui_widget_destroy_subtree_v1(listing);
@@ -420,7 +465,17 @@ struct Browser : std::enable_shared_from_this<Browser> {
           }, &row);
       add(listing, row.control);
     }
-    plainroot_ui_scroll_area_set_offset_v1(scroll, 0, 0);
+    if (!selected_name.empty()) {
+      const auto found = std::find_if(rows.begin(), rows.end(), [&](const Row &row) {
+        return row.entry.name == selected_name;
+      });
+      if (found != rows.end()) select(*found);
+      else {
+        plainroot_ui_widget_set_enabled_v1(open_button, 0);
+        plainroot_ui_widget_set_visible_v1(preview_panel, 0);
+        plainroot_toolkit_file_preview_select_v1(preview, nullptr);
+      }
+    }
     message(entries.empty() ? tr("This folder is empty.") : "");
   }
 
@@ -428,18 +483,9 @@ struct Browser : std::enable_shared_from_this<Browser> {
     grid = enabled;
     plainroot_ui_chip_set_selected_v1(list_button, !grid);
     plainroot_ui_chip_set_selected_v1(grid_button, grid);
-    const std::string selected_name = selected ? selected->entry.name : std::string();
     std::vector<files::Entry> entries;
     for (const auto &row : rows) entries.push_back(row.entry);
-    selected = nullptr;
     show_entries(entries);
-    for (auto &row : rows) {
-      if (!selected_name.empty() && row.entry.name == selected_name) {
-        selected = &row;
-        plainroot_ui_selection_tile_set_selected_v1(row.control, 1);
-        break;
-      }
-    }
   }
 
   void select(Row &row) {

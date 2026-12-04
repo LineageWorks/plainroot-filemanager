@@ -76,6 +76,26 @@ int main() {
   assert(plainroot_ui_context_layout_v1(context, &bounds) == PLAINROOT_UI_RESULT_OK);
   browser->select(browser->rows.front());
   assert(browser->selected && browser->selected->entry.name == "child");
+  auto wait_until = [&](auto predicate) {
+    for (int i = 0; i < 1000 && !predicate(); ++i) {
+      while (g_main_context_iteration(nullptr, false)) {}
+      std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    return predicate();
+  };
+  g_autofree char *external = g_build_filename(directory, "download.part", nullptr);
+  g_autofree char *renamed = g_build_filename(directory, "download", nullptr);
+  assert(g_file_set_contents(external, "abc", -1, nullptr));
+  assert(wait_until([&] { return browser->rows.size() == 2; }));
+  assert(browser->selected && browser->selected->entry.name == "child");
+  assert(g_rename(external, renamed) == 0);
+  assert(wait_until([&] { return browser->rows.back().entry.name == "download"; }));
+  browser->select(browser->rows.back());
+  assert(g_file_set_contents(renamed, "longer", -1, nullptr));
+  assert(wait_until([&] { return browser->selected && browser->selected->entry.size == 6; }));
+  assert(g_remove(renamed) == 0);
+  assert(wait_until([&] { return browser->rows.size() == 1 && !browser->selected; }));
+  browser->select(browser->rows.front());
   for (bool grid : {true, false}) {
     assert(plainroot_ui_widget_accessibility_perform_action_v1(
         grid ? browser->grid_button : browser->list_button,
@@ -94,9 +114,10 @@ int main() {
   g_autoptr(GFile) expected = g_file_new_for_path(child_path);
   assert(g_file_equal(browser->folder, expected));
   assert(!browser->selected);
+  assert(g_rmdir(child_path) == 0);
+  assert(wait_until([&] { return !browser->watch && !browser->pending && browser->rows.empty(); }));
   browser.reset();
   plainroot_ui_context_destroy(context);
   assert(g_remove(hidden_path) == 0);
-  assert(g_rmdir(child_path) == 0);
   assert(g_rmdir(directory) == 0);
 }
