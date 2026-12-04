@@ -1,14 +1,14 @@
 # SOME DESCRIPTIVE TITLE.
-# Copyright (C) YEAR PlainrootDE contributors
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
 # This file is distributed under the same license as the plainroot-filemanager package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: plainroot-filemanager 0.1.0\n"
+"Project-Id-Version: plainroot-filemanager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 15:46+0200\n"
+"POT-Creation-Date: 2026-12-04 16:10+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,54 +17,122 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/main.cpp:73
-msgid "Home"
-msgstr ""
-
-#: src/main.cpp:77
+#: src/main.cpp:91
 msgid "Up"
 msgstr ""
 
-#: src/main.cpp:82
+#: src/main.cpp:96
 msgid "Refresh"
 msgstr ""
 
-#: src/main.cpp:86
+#: src/main.cpp:100
 msgid "New folder"
 msgstr ""
 
-#: src/main.cpp:96
+#: src/main.cpp:106 src/main.cpp:127
+msgid "Places"
+msgstr ""
+
+#: src/main.cpp:123
+msgid "Home"
+msgstr ""
+
+#: src/main.cpp:123
+msgid "File system"
+msgstr ""
+
+#: src/main.cpp:133
+msgid "Desktop"
+msgstr ""
+
+#: src/main.cpp:134
+msgid "Documents"
+msgstr ""
+
+#: src/main.cpp:135
+msgid "Downloads"
+msgstr ""
+
+#: src/main.cpp:136
+msgid "Music"
+msgstr ""
+
+#: src/main.cpp:137
+msgid "Pictures"
+msgstr ""
+
+#: src/main.cpp:138
+msgid "Videos"
+msgstr ""
+
+#: src/main.cpp:157
+msgid "List"
+msgstr ""
+
+#: src/main.cpp:159
+msgid "Grid"
+msgstr ""
+
+#: src/main.cpp:161
+msgid "Open"
+msgstr ""
+
+#: src/main.cpp:163
+msgid "File preview"
+msgstr ""
+
+#: src/main.cpp:163
+msgid "Loading preview…"
+msgstr ""
+
+#: src/main.cpp:163
+msgid "Preview unavailable"
+msgstr ""
+
+#: src/main.cpp:163
+msgid "Preview truncated"
+msgstr ""
+
+#: src/main.cpp:163
+msgid "Empty file"
+msgstr ""
+
+#: src/main.cpp:166
+msgid "Preview"
+msgstr ""
+
+#: src/main.cpp:172
 msgid "Folder name"
 msgstr ""
 
-#: src/main.cpp:101
+#: src/main.cpp:177
 msgid "Create"
 msgstr ""
 
-#: src/main.cpp:103
+#: src/main.cpp:179
 msgid "Cancel"
 msgstr ""
 
-#: src/main.cpp:132
+#: src/main.cpp:212
 msgid "Enter a single folder name."
 msgstr ""
 
-#: src/main.cpp:167
+#: src/main.cpp:280
 msgid "Loading folder…"
 msgstr ""
 
-#: src/main.cpp:220
+#: src/main.cpp:341
 msgid "This folder is empty."
 msgstr ""
 
-#: src/main.cpp:256
+#: src/main.cpp:405
 msgid "Usage: plainroot-filemanager [DIRECTORY]"
 msgstr ""
 
-#: src/main.cpp:285
+#: src/main.cpp:434
 msgid "File Manager"
 msgstr ""
 
-#: src/main.cpp:302
+#: src/main.cpp:466
 msgid "Could not start the file manager."
 msgstr ""

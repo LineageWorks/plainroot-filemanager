@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-filemanager 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 15:46+0200\n"
+"POT-Creation-Date: 2026-12-04 16:10+0200\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Russian\n"
@@ -13,54 +13,122 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
 
-#: src/main.cpp:73
-msgid "Home"
-msgstr "Домашняя папка"
-
-#: src/main.cpp:77
+#: src/main.cpp:91
 msgid "Up"
 msgstr "На уровень выше"
 
-#: src/main.cpp:82
+#: src/main.cpp:96
 msgid "Refresh"
 msgstr "Обновить"
 
-#: src/main.cpp:86
+#: src/main.cpp:100
 msgid "New folder"
 msgstr "Новая папка"
 
-#: src/main.cpp:96
+#: src/main.cpp:106 src/main.cpp:127
+msgid "Places"
+msgstr "Места"
+
+#: src/main.cpp:123
+msgid "Home"
+msgstr "Домашняя папка"
+
+#: src/main.cpp:123
+msgid "File system"
+msgstr "Файловая система"
+
+#: src/main.cpp:133
+msgid "Desktop"
+msgstr "Рабочий стол"
+
+#: src/main.cpp:134
+msgid "Documents"
+msgstr "Документы"
+
+#: src/main.cpp:135
+msgid "Downloads"
+msgstr "Загрузки"
+
+#: src/main.cpp:136
+msgid "Music"
+msgstr "Музыка"
+
+#: src/main.cpp:137
+msgid "Pictures"
+msgstr "Изображения"
+
+#: src/main.cpp:138
+msgid "Videos"
+msgstr "Видео"
+
+#: src/main.cpp:157
+msgid "List"
+msgstr "Список"
+
+#: src/main.cpp:159
+msgid "Grid"
+msgstr "Сетка"
+
+#: src/main.cpp:161
+msgid "Open"
+msgstr "Открыть"
+
+#: src/main.cpp:163
+msgid "File preview"
+msgstr "Предпросмотр файла"
+
+#: src/main.cpp:163
+msgid "Loading preview…"
+msgstr "Загрузка предпросмотра…"
+
+#: src/main.cpp:163
+msgid "Preview unavailable"
+msgstr "Предпросмотр недоступен"
+
+#: src/main.cpp:163
+msgid "Preview truncated"
+msgstr "Предпросмотр сокращён"
+
+#: src/main.cpp:163
+msgid "Empty file"
+msgstr "Пустой файл"
+
+#: src/main.cpp:166
+msgid "Preview"
+msgstr "Предпросмотр"
+
+#: src/main.cpp:172
 msgid "Folder name"
 msgstr "Имя папки"
 
-#: src/main.cpp:101
+#: src/main.cpp:177
 msgid "Create"
 msgstr "Создать"
 
-#: src/main.cpp:103
+#: src/main.cpp:179
 msgid "Cancel"
 msgstr "Отмена"
 
-#: src/main.cpp:132
+#: src/main.cpp:212
 msgid "Enter a single folder name."
 msgstr "Введите имя одной папки."
 
-#: src/main.cpp:167
+#: src/main.cpp:280
 msgid "Loading folder…"
 msgstr "Загрузка папки…"
 
-#: src/main.cpp:220
+#: src/main.cpp:341
 msgid "This folder is empty."
 msgstr "Эта папка пуста."
 
-#: src/main.cpp:256
+#: src/main.cpp:405
 msgid "Usage: plainroot-filemanager [DIRECTORY]"
 msgstr "Использование: plainroot-filemanager [КАТАЛОГ]"
 
-#: src/main.cpp:285
+#: src/main.cpp:434
 msgid "File Manager"
 msgstr "Файловый менеджер"
 
-#: src/main.cpp:302
+#: src/main.cpp:466
 msgid "Could not start the file manager."
 msgstr "Не удалось запустить файловый менеджер."
