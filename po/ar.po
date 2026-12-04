@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-filemanager 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 16:42+0200\n"
+"POT-Creation-Date: 2026-12-04 16:45+0200\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Arabic\n"
@@ -73,7 +73,7 @@ msgstr "شبكة"
 msgid "Show hidden"
 msgstr "إظهار الملفات المخفية"
 
-#: src/main.cpp:197 src/main.cpp:226
+#: src/main.cpp:197 src/main.cpp:228
 msgid "Open"
 msgstr "فتح"
 
@@ -105,15 +105,15 @@ msgstr "لا توجد تطبيقات متاحة"
 msgid "No files to paste"
 msgstr "لا توجد ملفات للصق"
 
-#: src/main.cpp:205 src/main.cpp:247
+#: src/main.cpp:205 src/main.cpp:249
 msgid "Type"
 msgstr "النوع"
 
-#: src/main.cpp:206 src/main.cpp:248
+#: src/main.cpp:206 src/main.cpp:250
 msgid "Size"
 msgstr "الحجم"
 
-#: src/main.cpp:207 src/main.cpp:249
+#: src/main.cpp:207 src/main.cpp:251
 msgid "Modified"
 msgstr "تاريخ التعديل"
 
@@ -133,83 +133,87 @@ msgstr "المالك"
 msgid "Permissions"
 msgstr "الأذونات"
 
-#: src/main.cpp:223
-msgid "File actions"
-msgstr "إجراءات الملفات"
+#: src/main.cpp:212
+msgid "Trash is unavailable here. Permanently delete this item?"
+msgstr "سلة المهملات غير متاحة هنا. هل تريد حذف هذا العنصر نهائيًا؟"
 
-#: src/main.cpp:228
-msgid "File preview"
-msgstr "معاينة الملف"
-
-#: src/main.cpp:228
-msgid "Loading preview…"
-msgstr "جارٍ تحميل المعاينة…"
-
-#: src/main.cpp:228
-msgid "Preview unavailable"
-msgstr "المعاينة غير متاحة"
-
-#: src/main.cpp:228
-msgid "Preview truncated"
-msgstr "اقتُطعت المعاينة"
-
-#: src/main.cpp:228
-msgid "Empty file"
-msgstr "ملف فارغ"
-
-#: src/main.cpp:231
-msgid "Preview"
-msgstr "معاينة"
-
-#: src/main.cpp:235
-msgid "Information"
-msgstr "المعلومات"
-
-#: src/main.cpp:246
-msgid "Name"
-msgstr "الاسم"
-
-#: src/main.cpp:253
-msgid "Folder name"
-msgstr "اسم المجلد"
-
-#: src/main.cpp:258
-msgid "Create"
-msgstr "إنشاء"
-
-#: src/main.cpp:260
+#: src/main.cpp:213 src/main.cpp:262
 msgid "Cancel"
 msgstr "إلغاء"
 
-#: src/main.cpp:293
+#: src/main.cpp:225
+msgid "File actions"
+msgstr "إجراءات الملفات"
+
+#: src/main.cpp:230
+msgid "File preview"
+msgstr "معاينة الملف"
+
+#: src/main.cpp:230
+msgid "Loading preview…"
+msgstr "جارٍ تحميل المعاينة…"
+
+#: src/main.cpp:230
+msgid "Preview unavailable"
+msgstr "المعاينة غير متاحة"
+
+#: src/main.cpp:230
+msgid "Preview truncated"
+msgstr "اقتُطعت المعاينة"
+
+#: src/main.cpp:230
+msgid "Empty file"
+msgstr "ملف فارغ"
+
+#: src/main.cpp:233
+msgid "Preview"
+msgstr "معاينة"
+
+#: src/main.cpp:237
+msgid "Information"
+msgstr "المعلومات"
+
+#: src/main.cpp:248
+msgid "Name"
+msgstr "الاسم"
+
+#: src/main.cpp:255
+msgid "Folder name"
+msgstr "اسم المجلد"
+
+#: src/main.cpp:260
+msgid "Create"
+msgstr "إنشاء"
+
+#: src/main.cpp:295
 msgid "Enter a single folder name."
 msgstr "أدخل اسم مجلد واحد."
 
-#: src/main.cpp:364
+#: src/main.cpp:366
 msgid "Loading folder…"
 msgstr "جارٍ تحميل المجلد…"
 
-#: src/main.cpp:422
+#: src/main.cpp:424
 msgid "This folder is empty."
 msgstr "هذا المجلد فارغ."
 
-#: src/main.cpp:456
+#: src/main.cpp:458
 msgid "Folder"
 msgstr "مجلد"
 
-#: src/main.cpp:456
+#: src/main.cpp:458
 msgid "File"
 msgstr "ملف"
 
-#: src/main.cpp:513
+#: src/main.cpp:515
 msgid "Usage: plainroot-filemanager [DIRECTORY]"
 msgstr "الاستخدام: plainroot-filemanager [المجلد]"
 
-#: src/main.cpp:543
+#: src/main.cpp:545
 msgid "File Manager"
 msgstr "مدير الملفات"
 
-#: src/main.cpp:578
+#: src/main.cpp:580
 msgid "Could not start the file manager."
 msgstr "تعذّر تشغيل مدير الملفات."
 

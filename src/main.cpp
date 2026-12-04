@@ -209,6 +209,8 @@ struct Browser : std::enable_shared_from_this<Browser> {
     action_labels.close = tr("Close");
     action_labels.owner = tr("Owner");
     action_labels.permissions = tr("Permissions");
+    action_labels.permanent_delete_prompt = tr("Trash is unavailable here. Permanently delete this item?");
+    action_labels.cancel = tr("Cancel");
     actions = plainroot_toolkit_file_actions_create_v1(context, application, &action_labels,
       [](void *data, uint32_t event, const char *path, const char *message) {
         auto &self = *static_cast<Browser *>(data);

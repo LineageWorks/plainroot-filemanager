@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-filemanager 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 16:42+0200\n"
+"POT-Creation-Date: 2026-12-04 16:45+0200\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Hebrew\n"
@@ -72,7 +72,7 @@ msgstr "רשת"
 msgid "Show hidden"
 msgstr "הצגת קבצים מוסתרים"
 
-#: src/main.cpp:197 src/main.cpp:226
+#: src/main.cpp:197 src/main.cpp:228
 msgid "Open"
 msgstr "פתיחה"
 
@@ -104,15 +104,15 @@ msgstr "אין יישומים זמינים"
 msgid "No files to paste"
 msgstr "אין קבצים להדבקה"
 
-#: src/main.cpp:205 src/main.cpp:247
+#: src/main.cpp:205 src/main.cpp:249
 msgid "Type"
 msgstr "סוג"
 
-#: src/main.cpp:206 src/main.cpp:248
+#: src/main.cpp:206 src/main.cpp:250
 msgid "Size"
 msgstr "גודל"
 
-#: src/main.cpp:207 src/main.cpp:249
+#: src/main.cpp:207 src/main.cpp:251
 msgid "Modified"
 msgstr "מועד שינוי"
 
@@ -132,83 +132,87 @@ msgstr "בעלים"
 msgid "Permissions"
 msgstr "הרשאות"
 
-#: src/main.cpp:223
-msgid "File actions"
-msgstr "פעולות קבצים"
+#: src/main.cpp:212
+msgid "Trash is unavailable here. Permanently delete this item?"
+msgstr "סל האשפה אינו זמין כאן. למחוק את הפריט הזה לצמיתות?"
 
-#: src/main.cpp:228
-msgid "File preview"
-msgstr "תצוגה מקדימה של הקובץ"
-
-#: src/main.cpp:228
-msgid "Loading preview…"
-msgstr "התצוגה המקדימה נטענת…"
-
-#: src/main.cpp:228
-msgid "Preview unavailable"
-msgstr "התצוגה המקדימה אינה זמינה"
-
-#: src/main.cpp:228
-msgid "Preview truncated"
-msgstr "התצוגה המקדימה קוצרה"
-
-#: src/main.cpp:228
-msgid "Empty file"
-msgstr "קובץ ריק"
-
-#: src/main.cpp:231
-msgid "Preview"
-msgstr "תצוגה מקדימה"
-
-#: src/main.cpp:235
-msgid "Information"
-msgstr "מידע"
-
-#: src/main.cpp:246
-msgid "Name"
-msgstr "שם"
-
-#: src/main.cpp:253
-msgid "Folder name"
-msgstr "שם התיקייה"
-
-#: src/main.cpp:258
-msgid "Create"
-msgstr "יצירה"
-
-#: src/main.cpp:260
+#: src/main.cpp:213 src/main.cpp:262
 msgid "Cancel"
 msgstr "ביטול"
 
-#: src/main.cpp:293
+#: src/main.cpp:225
+msgid "File actions"
+msgstr "פעולות קבצים"
+
+#: src/main.cpp:230
+msgid "File preview"
+msgstr "תצוגה מקדימה של הקובץ"
+
+#: src/main.cpp:230
+msgid "Loading preview…"
+msgstr "התצוגה המקדימה נטענת…"
+
+#: src/main.cpp:230
+msgid "Preview unavailable"
+msgstr "התצוגה המקדימה אינה זמינה"
+
+#: src/main.cpp:230
+msgid "Preview truncated"
+msgstr "התצוגה המקדימה קוצרה"
+
+#: src/main.cpp:230
+msgid "Empty file"
+msgstr "קובץ ריק"
+
+#: src/main.cpp:233
+msgid "Preview"
+msgstr "תצוגה מקדימה"
+
+#: src/main.cpp:237
+msgid "Information"
+msgstr "מידע"
+
+#: src/main.cpp:248
+msgid "Name"
+msgstr "שם"
+
+#: src/main.cpp:255
+msgid "Folder name"
+msgstr "שם התיקייה"
+
+#: src/main.cpp:260
+msgid "Create"
+msgstr "יצירה"
+
+#: src/main.cpp:295
 msgid "Enter a single folder name."
 msgstr "יש להזין שם של תיקייה אחת."
 
-#: src/main.cpp:364
+#: src/main.cpp:366
 msgid "Loading folder…"
 msgstr "התיקייה נטענת…"
 
-#: src/main.cpp:422
+#: src/main.cpp:424
 msgid "This folder is empty."
 msgstr "התיקייה ריקה."
 
-#: src/main.cpp:456
+#: src/main.cpp:458
 msgid "Folder"
 msgstr "תיקייה"
 
-#: src/main.cpp:456
+#: src/main.cpp:458
 msgid "File"
 msgstr "קובץ"
 
-#: src/main.cpp:513
+#: src/main.cpp:515
 msgid "Usage: plainroot-filemanager [DIRECTORY]"
 msgstr "שימוש: plainroot-filemanager [תיקייה]"
 
-#: src/main.cpp:543
+#: src/main.cpp:545
 msgid "File Manager"
 msgstr "מנהל הקבצים"
 
-#: src/main.cpp:578
+#: src/main.cpp:580
 msgid "Could not start the file manager."
 msgstr "לא ניתן להפעיל את מנהל הקבצים."
 

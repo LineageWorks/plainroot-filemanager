@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-filemanager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 16:42+0200\n"
+"POT-Creation-Date: 2026-12-04 16:45+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -77,7 +77,7 @@ msgstr ""
 msgid "Show hidden"
 msgstr ""
 
-#: src/main.cpp:197 src/main.cpp:226
+#: src/main.cpp:197 src/main.cpp:228
 msgid "Open"
 msgstr ""
 
@@ -109,15 +109,15 @@ msgstr ""
 msgid "No files to paste"
 msgstr ""
 
-#: src/main.cpp:205 src/main.cpp:247
+#: src/main.cpp:205 src/main.cpp:249
 msgid "Type"
 msgstr ""
 
-#: src/main.cpp:206 src/main.cpp:248
+#: src/main.cpp:206 src/main.cpp:250
 msgid "Size"
 msgstr ""
 
-#: src/main.cpp:207 src/main.cpp:249
+#: src/main.cpp:207 src/main.cpp:251
 msgid "Modified"
 msgstr ""
 
@@ -137,82 +137,86 @@ msgstr ""
 msgid "Permissions"
 msgstr ""
 
-#: src/main.cpp:223
-msgid "File actions"
+#: src/main.cpp:212
+msgid "Trash is unavailable here. Permanently delete this item?"
 msgstr ""
 
-#: src/main.cpp:228
-msgid "File preview"
-msgstr ""
-
-#: src/main.cpp:228
-msgid "Loading preview…"
-msgstr ""
-
-#: src/main.cpp:228
-msgid "Preview unavailable"
-msgstr ""
-
-#: src/main.cpp:228
-msgid "Preview truncated"
-msgstr ""
-
-#: src/main.cpp:228
-msgid "Empty file"
-msgstr ""
-
-#: src/main.cpp:231
-msgid "Preview"
-msgstr ""
-
-#: src/main.cpp:235
-msgid "Information"
-msgstr ""
-
-#: src/main.cpp:246
-msgid "Name"
-msgstr ""
-
-#: src/main.cpp:253
-msgid "Folder name"
-msgstr ""
-
-#: src/main.cpp:258
-msgid "Create"
-msgstr ""
-
-#: src/main.cpp:260
+#: src/main.cpp:213 src/main.cpp:262
 msgid "Cancel"
 msgstr ""
 
-#: src/main.cpp:293
+#: src/main.cpp:225
+msgid "File actions"
+msgstr ""
+
+#: src/main.cpp:230
+msgid "File preview"
+msgstr ""
+
+#: src/main.cpp:230
+msgid "Loading preview…"
+msgstr ""
+
+#: src/main.cpp:230
+msgid "Preview unavailable"
+msgstr ""
+
+#: src/main.cpp:230
+msgid "Preview truncated"
+msgstr ""
+
+#: src/main.cpp:230
+msgid "Empty file"
+msgstr ""
+
+#: src/main.cpp:233
+msgid "Preview"
+msgstr ""
+
+#: src/main.cpp:237
+msgid "Information"
+msgstr ""
+
+#: src/main.cpp:248
+msgid "Name"
+msgstr ""
+
+#: src/main.cpp:255
+msgid "Folder name"
+msgstr ""
+
+#: src/main.cpp:260
+msgid "Create"
+msgstr ""
+
+#: src/main.cpp:295
 msgid "Enter a single folder name."
 msgstr ""
 
-#: src/main.cpp:364
+#: src/main.cpp:366
 msgid "Loading folder…"
 msgstr ""
 
-#: src/main.cpp:422
+#: src/main.cpp:424
 msgid "This folder is empty."
 msgstr ""
 
-#: src/main.cpp:456
+#: src/main.cpp:458
 msgid "Folder"
 msgstr ""
 
-#: src/main.cpp:456
+#: src/main.cpp:458
 msgid "File"
 msgstr ""
 
-#: src/main.cpp:513
+#: src/main.cpp:515
 msgid "Usage: plainroot-filemanager [DIRECTORY]"
 msgstr ""
 
-#: src/main.cpp:543
+#: src/main.cpp:545
 msgid "File Manager"
 msgstr ""
 
-#: src/main.cpp:578
+#: src/main.cpp:580
 msgid "Could not start the file manager."
 msgstr ""
