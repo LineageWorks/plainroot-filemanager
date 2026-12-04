@@ -192,9 +192,24 @@ int main() {
       event.y = rect.y + rect.height / 2;
       assert(plainroot_ui_context_handle_event_v1(context, &event) == PLAINROOT_UI_RESULT_OK);
     };
+    const auto marked_before_drag = browser->marked;
+    const auto checked = [&](const auto &row) {
+      plainroot_ui_accessibility_info_v1 info{};
+      info.struct_size = sizeof(info);
+      assert(plainroot_ui_widget_accessibility_v1(row.control, &info) == PLAINROOT_UI_RESULT_OK);
+      return (info.state & PLAINROOT_UI_WIDGET_STATE_CHECKED) != 0;
+    };
     send(first, PLAINROOT_UI_EVENT_POINTER_DOWN);
     send(last, PLAINROOT_UI_EVENT_POINTER_MOVE);
-    if (cancel) key(PLAINROOT_UI_KEY_ESCAPE);
+    assert(checked(browser->rows[first]) && checked(browser->rows[last]));
+    assert(browser->marked == marked_before_drag);
+    if (cancel) {
+      send(first, PLAINROOT_UI_EVENT_POINTER_MOVE);
+      assert(checked(browser->rows[first]) && !checked(browser->rows[last]));
+      key(PLAINROOT_UI_KEY_ESCAPE);
+      for (const auto &row : browser->rows)
+        assert(checked(row) == marked_before_drag.contains(row.entry.name));
+    }
     send(last, PLAINROOT_UI_EVENT_POINTER_UP);
   };
   for (bool grid : {false, true}) {
