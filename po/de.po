@@ -218,3 +218,42 @@ msgstr "Die Dateiverwaltung konnte nicht gestartet werden."
 
 #~ msgid "Open With"
 #~ msgstr "Öffnen mit"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Forward"
+msgstr "Vorwärts"
+
+msgid "More"
+msgstr "Mehr"
+
+msgid "Edit location"
+msgstr "Ort bearbeiten"
+
+msgid "Trash"
+msgstr "Papierkorb"
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+msgid "Rename"
+msgstr "Umbenennen"
+
+msgid "Cut"
+msgstr "Ausschneiden"
+
+msgid "Move here"
+msgstr "Hierher verschieben"
+
+msgid "Select multiple"
+msgstr "Mehrfachauswahl"
+
+msgid "Set default application…"
+msgstr "Standardanwendung festlegen…"
+
+msgid "Original location"
+msgstr "Ursprünglicher Ort"
+
+msgid "Deleted on"
+msgstr "Gelöscht am"

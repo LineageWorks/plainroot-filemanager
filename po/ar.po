@@ -219,3 +219,42 @@ msgstr "تعذّر تشغيل مدير الملفات."
 
 #~ msgid "Open With"
 #~ msgstr "فتح باستخدام"
+
+msgid "Back"
+msgstr "رجوع"
+
+msgid "Forward"
+msgstr "تقدّم"
+
+msgid "More"
+msgstr "المزيد"
+
+msgid "Edit location"
+msgstr "تعديل الموقع"
+
+msgid "Trash"
+msgstr "المهملات"
+
+msgid "Restore"
+msgstr "استعادة"
+
+msgid "Rename"
+msgstr "إعادة التسمية"
+
+msgid "Cut"
+msgstr "قص"
+
+msgid "Move here"
+msgstr "نقل إلى هنا"
+
+msgid "Select multiple"
+msgstr "تحديد عدة عناصر"
+
+msgid "Set default application…"
+msgstr "تعيين التطبيق الافتراضي…"
+
+msgid "Original location"
+msgstr "الموقع الأصلي"
+
+msgid "Deleted on"
+msgstr "تاريخ الحذف"

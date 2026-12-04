@@ -110,10 +110,67 @@ int main() {
     assert(plainroot_ui_widget_accessibility_v1(browser->selected->control, &info) == PLAINROOT_UI_RESULT_OK);
     assert(info.state & PLAINROOT_UI_WIDGET_STATE_CHECKED);
   }
+  // A mounted drive appears in Places and can be opened from the compact menu.
+  browser->update_drives({child_path});
+  assert(browser->drive_controls.size() == 2);
+  plainroot_ui_menu_set_open_v1(browser->places_menu, 1);
+  assert(plainroot_ui_widget_accessibility_perform_action_v1(browser->drive_controls.back(),
+      PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) == PLAINROOT_UI_RESULT_OK);
+  browser->update_drives({});
+  assert(browser->drive_controls.empty());
+  // Navigate history, then rename and move two files.
+  browser->travel(-1);
+  assert(g_file_equal(browser->folder, root));
+  browser->travel(1);
+  browser->travel(-1);
+  assert(wait_until([&] { return !browser->pending && browser->rows.size() == 1; }));
+  g_autofree char *source = g_build_filename(directory, "source.txt", nullptr);
+  g_autofree char *other = g_build_filename(directory, "other.txt", nullptr);
+  assert(g_file_set_contents(source, "first", -1, nullptr) && g_file_set_contents(other, "second", -1, nullptr));
+  assert(wait_until([&] { return browser->rows.size() == 3; }));
+  browser->select(browser->rows.back());
+  browser->edit(Browser::Form::Rename);
+  plainroot_ui_widget_set_text_v1(browser->name, "final.txt", 9);
+  Browser::create_folder(browser.get(), nullptr);
+  assert(wait_until([&] { return browser->selected && browser->selected->entry.name == "final.txt"; }));
+  browser->select(browser->rows.back(), true);
+  assert(browser->marked.size() == 2);
+  browser->cut();
+  assert(browser->cut_paths.size() == 2);
+  browser->select(browser->rows.front());
   browser->open_selected();
+  g_autofree char *conflict = g_build_filename(child_path, "other.txt", nullptr);
+  assert(g_file_set_contents(conflict, "keep", -1, nullptr));
+  browser->move_next();
+  assert(wait_until([&] { return !browser->moving; }));
+  assert(browser->cut_paths.size() == 2 && g_file_test(other, G_FILE_TEST_EXISTS));
+  g_autofree char *bytes = nullptr;
+  assert(g_file_get_contents(conflict, &bytes, nullptr, nullptr) && !strcmp(bytes, "keep"));
+  assert(g_remove(conflict) == 0);
+  browser->move_next();
+  assert(wait_until([&] { return !browser->moving && browser->cut_paths.empty() && browser->rows.size() == 2; }));
+  assert(!g_file_test(other, G_FILE_TEST_EXISTS));
+  assert(g_remove(conflict) == 0);
+  g_autofree char *final_path = g_build_filename(child_path, "final.txt", nullptr);
+  assert(g_remove(final_path) == 0);
   g_autoptr(GFile) expected = g_file_new_for_path(child_path);
   assert(g_file_equal(browser->folder, expected));
   assert(!browser->selected);
+  std::vector<std::string> scroll_files;
+  for (int n = 0; n < 48; ++n) {
+    scroll_files.push_back(std::string(child_path) + "/row" + std::to_string(n));
+    assert(g_file_set_contents(scroll_files.back().c_str(), "x", 1, nullptr));
+  }
+  assert(wait_until([&] { return browser->rows.size() == 48; }));
+  assert(plainroot_ui_context_layout_v1(context, &bounds) == PLAINROOT_UI_RESULT_OK);
+  assert(plainroot_ui_scroll_area_set_offset_v1(browser->scroll, 0, 100) == PLAINROOT_UI_RESULT_OK);
+  assert(g_remove(scroll_files.back().c_str()) == 0);
+  scroll_files.pop_back();
+  assert(wait_until([&] { return browser->rows.size() == 47; }));
+  assert(plainroot_ui_context_layout_v1(context, &bounds) == PLAINROOT_UI_RESULT_OK);
+  float x = 0, y = 0;
+  assert(plainroot_ui_scroll_area_get_offset_v1(browser->scroll, &x, &y) == PLAINROOT_UI_RESULT_OK && y == 100);
+  for (const auto &file : scroll_files) assert(g_remove(file.c_str()) == 0);
   assert(g_rmdir(child_path) == 0);
   assert(wait_until([&] { return !browser->watch && !browser->pending && browser->rows.empty(); }));
   browser.reset();

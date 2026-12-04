@@ -10,4 +10,4 @@ Icon=system-file-manager
 Terminal=false
 Categories=System;FileTools;FileManager;
 MimeType=inode/directory;
-StartupNotify=true
+DBusActivatable=true

@@ -13,10 +13,30 @@ just --set locale de run-filemanager ~/Documents
 ```
 
 For standalone builds, install Meson, Ninja, gettext, GIO, plainroot-i18n,
-plainroot-ui and plainroot-toolkit, then run:
+plainroot-ui, plainroot-storage-client, plainroot-toolkit and its file-preview library, then run:
 
 ```sh
-meson setup build
+meson setup build -Dbuild_tests=true
 meson compile -C build
 meson test -C build
 ```
+
+Use **Back** and **Forward** (Alt+Left and Alt+Right) to revisit folders.
+Ctrl+L edits the location. F2 renames the selected entry. **Select multiple**
+toggles individual files and folders. Choose **More → Cut**, navigate to
+the destination, and choose **More → Move here**. Moves stay within the
+current manager window. A name conflict stops the move, leaves both entries
+intact and keeps the remaining items available to retry.
+
+**Places** includes mounted drives reported by the Plainroot storage service
+and **Trash**. Select a trashed item to see its original path and deletion
+date, then choose **More → Restore**. An existing destination is preserved.
+**Open With…** launches a file once. **Set default application…** also saves
+the selected handler for its MIME type.
+
+The package installs local URI handlers for `org.freedesktop.FileManager1`
+and `org.freedesktop.Application` on the session bus. A reveal request groups
+items in the same directory in one window and selects them, including hidden
+entries. The launcher forwards Wayland activation tokens to the mapped window.
+A thumbnail for a visible image in grid mode uses the freedesktop normal-size
+cache under `$XDG_CACHE_HOME/thumbnails/normal`.

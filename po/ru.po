@@ -219,3 +219,42 @@ msgstr "Не удалось запустить файловый менеджер
 
 #~ msgid "Open With"
 #~ msgstr "Открыть с помощью"
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "Forward"
+msgstr "Вперёд"
+
+msgid "More"
+msgstr "Ещё"
+
+msgid "Edit location"
+msgstr "Изменить расположение"
+
+msgid "Trash"
+msgstr "Корзина"
+
+msgid "Restore"
+msgstr "Восстановить"
+
+msgid "Rename"
+msgstr "Переименовать"
+
+msgid "Cut"
+msgstr "Вырезать"
+
+msgid "Move here"
+msgstr "Переместить сюда"
+
+msgid "Select multiple"
+msgstr "Выбрать несколько"
+
+msgid "Set default application…"
+msgstr "Назначить приложение по умолчанию…"
+
+msgid "Original location"
+msgstr "Исходное расположение"
+
+msgid "Deleted on"
+msgstr "Дата удаления"

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-filemanager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 16:45+0200\n"
+"POT-Creation-Date: 2026-12-04 17:29+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,206 +17,258 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/main.cpp:116
+#: src/main.cpp:143
 msgid "Up"
 msgstr ""
 
-#: src/main.cpp:121
+#: src/main.cpp:148
 msgid "Refresh"
 msgstr ""
 
-#: src/main.cpp:125
+#: src/main.cpp:152
 msgid "New folder"
 msgstr ""
 
-#: src/main.cpp:131 src/main.cpp:152
+#: src/main.cpp:156 src/main.cpp:177
 msgid "Places"
 msgstr ""
 
-#: src/main.cpp:148
+#: src/main.cpp:173
 msgid "Home"
 msgstr ""
 
-#: src/main.cpp:148
+#: src/main.cpp:173
 msgid "File system"
 msgstr ""
 
-#: src/main.cpp:158
+#: src/main.cpp:183
 msgid "Desktop"
 msgstr ""
 
-#: src/main.cpp:159
+#: src/main.cpp:184
 msgid "Documents"
 msgstr ""
 
-#: src/main.cpp:160
+#: src/main.cpp:185
 msgid "Downloads"
 msgstr ""
 
-#: src/main.cpp:161
+#: src/main.cpp:186
 msgid "Music"
 msgstr ""
 
-#: src/main.cpp:162
+#: src/main.cpp:187
 msgid "Pictures"
 msgstr ""
 
-#: src/main.cpp:163
+#: src/main.cpp:188
 msgid "Videos"
 msgstr ""
 
-#: src/main.cpp:182
-msgid "List"
-msgstr ""
-
-#: src/main.cpp:184
-msgid "Grid"
-msgstr ""
-
-#: src/main.cpp:187
-msgid "Show hidden"
-msgstr ""
-
-#: src/main.cpp:197 src/main.cpp:228
-msgid "Open"
-msgstr ""
-
-#: src/main.cpp:198
-msgid "Open With…"
-msgstr ""
-
-#: src/main.cpp:199
-msgid "Copy"
-msgstr ""
-
-#: src/main.cpp:200
-msgid "Paste"
-msgstr ""
-
-#: src/main.cpp:201
-msgid "Delete"
-msgstr ""
-
-#: src/main.cpp:202
-msgid "Properties"
-msgstr ""
-
-#: src/main.cpp:203
-msgid "No applications available"
-msgstr ""
-
-#: src/main.cpp:204
-msgid "No files to paste"
-msgstr ""
-
-#: src/main.cpp:205 src/main.cpp:249
-msgid "Type"
-msgstr ""
-
-#: src/main.cpp:206 src/main.cpp:250
-msgid "Size"
-msgstr ""
-
-#: src/main.cpp:207 src/main.cpp:251
-msgid "Modified"
-msgstr ""
-
-#: src/main.cpp:208
-msgid "Location"
-msgstr ""
-
-#: src/main.cpp:209
-msgid "Close"
-msgstr ""
-
-#: src/main.cpp:210
-msgid "Owner"
+#: src/main.cpp:208 src/main.cpp:655
+msgid "Trash"
 msgstr ""
 
 #: src/main.cpp:211
-msgid "Permissions"
+msgid "Back"
 msgstr ""
 
 #: src/main.cpp:212
-msgid "Trash is unavailable here. Permanently delete this item?"
+msgid "Forward"
 msgstr ""
 
-#: src/main.cpp:213 src/main.cpp:262
-msgid "Cancel"
+#: src/main.cpp:213
+msgid "More"
 msgstr ""
 
 #: src/main.cpp:225
-msgid "File actions"
+msgid "Edit location"
+msgstr ""
+
+#: src/main.cpp:226 src/main.cpp:257 src/main.cpp:455 src/main.cpp:456
+msgid "Rename"
+msgstr ""
+
+#: src/main.cpp:227 src/main.cpp:261
+msgid "Copy"
+msgstr ""
+
+#: src/main.cpp:228 src/main.cpp:256
+msgid "Cut"
+msgstr ""
+
+#: src/main.cpp:229
+msgid "Move here"
 msgstr ""
 
 #: src/main.cpp:230
-msgid "File preview"
+msgid "Restore"
 msgstr ""
 
-#: src/main.cpp:230
-msgid "Loading preview…"
+#: src/main.cpp:231 src/main.cpp:232
+msgid "Select multiple"
 msgstr ""
 
-#: src/main.cpp:230
-msgid "Preview unavailable"
+#: src/main.cpp:241
+msgid "List"
 msgstr ""
 
-#: src/main.cpp:230
-msgid "Preview truncated"
+#: src/main.cpp:243
+msgid "Grid"
 msgstr ""
 
-#: src/main.cpp:230
-msgid "Empty file"
+#: src/main.cpp:246
+msgid "Show hidden"
 msgstr ""
 
-#: src/main.cpp:233
-msgid "Preview"
+#: src/main.cpp:258
+msgid "Set default application…"
 msgstr ""
 
-#: src/main.cpp:237
-msgid "Information"
-msgstr ""
-
-#: src/main.cpp:248
-msgid "Name"
-msgstr ""
-
-#: src/main.cpp:255
-msgid "Folder name"
+#: src/main.cpp:259 src/main.cpp:298 src/main.cpp:456
+msgid "Open"
 msgstr ""
 
 #: src/main.cpp:260
-msgid "Create"
+msgid "Open With…"
+msgstr ""
+
+#: src/main.cpp:262
+msgid "Paste"
+msgstr ""
+
+#: src/main.cpp:263
+msgid "Delete"
+msgstr ""
+
+#: src/main.cpp:264
+msgid "Properties"
+msgstr ""
+
+#: src/main.cpp:265
+msgid "No applications available"
+msgstr ""
+
+#: src/main.cpp:266
+msgid "No files to paste"
+msgstr ""
+
+#: src/main.cpp:267 src/main.cpp:322
+msgid "Type"
+msgstr ""
+
+#: src/main.cpp:268 src/main.cpp:323
+msgid "Size"
+msgstr ""
+
+#: src/main.cpp:269 src/main.cpp:324
+msgid "Modified"
+msgstr ""
+
+#: src/main.cpp:270 src/main.cpp:455
+msgid "Location"
+msgstr ""
+
+#: src/main.cpp:271
+msgid "Close"
+msgstr ""
+
+#: src/main.cpp:272
+msgid "Owner"
+msgstr ""
+
+#: src/main.cpp:273
+msgid "Permissions"
+msgstr ""
+
+#: src/main.cpp:274
+msgid "Trash is unavailable here. Permanently delete this item?"
+msgstr ""
+
+#: src/main.cpp:275 src/main.cpp:335
+msgid "Cancel"
 msgstr ""
 
 #: src/main.cpp:295
+msgid "File actions"
+msgstr ""
+
+#: src/main.cpp:300
+msgid "File preview"
+msgstr ""
+
+#: src/main.cpp:300
+msgid "Loading preview…"
+msgstr ""
+
+#: src/main.cpp:300
+msgid "Preview unavailable"
+msgstr ""
+
+#: src/main.cpp:300
+msgid "Preview truncated"
+msgstr ""
+
+#: src/main.cpp:300
+msgid "Empty file"
+msgstr ""
+
+#: src/main.cpp:303
+msgid "Preview"
+msgstr ""
+
+#: src/main.cpp:307
+msgid "Information"
+msgstr ""
+
+#: src/main.cpp:319
+msgid "Original location"
+msgstr ""
+
+#: src/main.cpp:320
+msgid "Deleted on"
+msgstr ""
+
+#: src/main.cpp:321
+msgid "Name"
+msgstr ""
+
+#: src/main.cpp:328 src/main.cpp:455
+msgid "Folder name"
+msgstr ""
+
+#: src/main.cpp:333 src/main.cpp:456
+msgid "Create"
+msgstr ""
+
+#: src/main.cpp:561
 msgid "Enter a single folder name."
 msgstr ""
 
-#: src/main.cpp:366
+#: src/main.cpp:671
 msgid "Loading folder…"
 msgstr ""
 
-#: src/main.cpp:424
+#: src/main.cpp:814
 msgid "This folder is empty."
 msgstr ""
 
-#: src/main.cpp:458
+#: src/main.cpp:842
 msgid "Folder"
 msgstr ""
 
-#: src/main.cpp:458
+#: src/main.cpp:842
 msgid "File"
 msgstr ""
 
-#: src/main.cpp:515
+#: src/main.cpp:922
 msgid "Usage: plainroot-filemanager [DIRECTORY]"
 msgstr ""
 
-#: src/main.cpp:545
+#: src/main.cpp:952
 msgid "File Manager"
 msgstr ""
 
-#: src/main.cpp:580
+#: src/main.cpp:1008
 msgid "Could not start the file manager."
 msgstr ""

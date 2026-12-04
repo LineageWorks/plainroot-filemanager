@@ -218,3 +218,42 @@ msgstr "לא ניתן להפעיל את מנהל הקבצים."
 
 #~ msgid "Open With"
 #~ msgstr "פתיחה באמצעות"
+
+msgid "Back"
+msgstr "חזרה"
+
+msgid "Forward"
+msgstr "קדימה"
+
+msgid "More"
+msgstr "עוד"
+
+msgid "Edit location"
+msgstr "עריכת מיקום"
+
+msgid "Trash"
+msgstr "אשפה"
+
+msgid "Restore"
+msgstr "שחזור"
+
+msgid "Rename"
+msgstr "שינוי שם"
+
+msgid "Cut"
+msgstr "גזירה"
+
+msgid "Move here"
+msgstr "העברה לכאן"
+
+msgid "Select multiple"
+msgstr "בחירה מרובה"
+
+msgid "Set default application…"
+msgstr "הגדרת יישום ברירת מחדל…"
+
+msgid "Original location"
+msgstr "המיקום המקורי"
+
+msgid "Deleted on"
+msgstr "תאריך המחיקה"
