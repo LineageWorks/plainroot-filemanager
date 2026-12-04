@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-filemanager 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 16:10+0200\n"
+"POT-Creation-Date: 2026-12-04 16:42+0200\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Russian\n"
@@ -13,122 +13,205 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
 
-#: src/main.cpp:91
+#: src/main.cpp:116
 msgid "Up"
 msgstr "На уровень выше"
 
-#: src/main.cpp:96
+#: src/main.cpp:121
 msgid "Refresh"
 msgstr "Обновить"
 
-#: src/main.cpp:100
+#: src/main.cpp:125
 msgid "New folder"
 msgstr "Новая папка"
 
-#: src/main.cpp:106 src/main.cpp:127
+#: src/main.cpp:131 src/main.cpp:152
 msgid "Places"
 msgstr "Места"
 
-#: src/main.cpp:123
+#: src/main.cpp:148
 msgid "Home"
 msgstr "Домашняя папка"
 
-#: src/main.cpp:123
+#: src/main.cpp:148
 msgid "File system"
 msgstr "Файловая система"
 
-#: src/main.cpp:133
+#: src/main.cpp:158
 msgid "Desktop"
 msgstr "Рабочий стол"
 
-#: src/main.cpp:134
+#: src/main.cpp:159
 msgid "Documents"
 msgstr "Документы"
 
-#: src/main.cpp:135
+#: src/main.cpp:160
 msgid "Downloads"
 msgstr "Загрузки"
 
-#: src/main.cpp:136
+#: src/main.cpp:161
 msgid "Music"
 msgstr "Музыка"
 
-#: src/main.cpp:137
+#: src/main.cpp:162
 msgid "Pictures"
 msgstr "Изображения"
 
-#: src/main.cpp:138
+#: src/main.cpp:163
 msgid "Videos"
 msgstr "Видео"
 
-#: src/main.cpp:157
+#: src/main.cpp:182
 msgid "List"
 msgstr "Список"
 
-#: src/main.cpp:159
+#: src/main.cpp:184
 msgid "Grid"
 msgstr "Сетка"
 
-#: src/main.cpp:161
+#: src/main.cpp:187
+msgid "Show hidden"
+msgstr "Показывать скрытые файлы"
+
+#: src/main.cpp:197 src/main.cpp:226
 msgid "Open"
 msgstr "Открыть"
 
-#: src/main.cpp:163
+#: src/main.cpp:198
+msgid "Open With…"
+msgstr "Открыть с помощью…"
+
+#: src/main.cpp:199
+msgid "Copy"
+msgstr "Копировать"
+
+#: src/main.cpp:200
+msgid "Paste"
+msgstr "Вставить"
+
+#: src/main.cpp:201
+msgid "Delete"
+msgstr "Удалить"
+
+#: src/main.cpp:202
+msgid "Properties"
+msgstr "Свойства"
+
+#: src/main.cpp:203
+msgid "No applications available"
+msgstr "Нет доступных приложений"
+
+#: src/main.cpp:204
+msgid "No files to paste"
+msgstr "Нет файлов для вставки"
+
+#: src/main.cpp:205 src/main.cpp:247
+msgid "Type"
+msgstr "Тип"
+
+#: src/main.cpp:206 src/main.cpp:248
+msgid "Size"
+msgstr "Размер"
+
+#: src/main.cpp:207 src/main.cpp:249
+msgid "Modified"
+msgstr "Изменён"
+
+#: src/main.cpp:208
+msgid "Location"
+msgstr "Расположение"
+
+#: src/main.cpp:209
+msgid "Close"
+msgstr "Закрыть"
+
+#: src/main.cpp:210
+msgid "Owner"
+msgstr "Владелец"
+
+#: src/main.cpp:211
+msgid "Permissions"
+msgstr "Права доступа"
+
+#: src/main.cpp:223
+msgid "File actions"
+msgstr "Действия с файлами"
+
+#: src/main.cpp:228
 msgid "File preview"
 msgstr "Предпросмотр файла"
 
-#: src/main.cpp:163
+#: src/main.cpp:228
 msgid "Loading preview…"
 msgstr "Загрузка предпросмотра…"
 
-#: src/main.cpp:163
+#: src/main.cpp:228
 msgid "Preview unavailable"
 msgstr "Предпросмотр недоступен"
 
-#: src/main.cpp:163
+#: src/main.cpp:228
 msgid "Preview truncated"
 msgstr "Предпросмотр сокращён"
 
-#: src/main.cpp:163
+#: src/main.cpp:228
 msgid "Empty file"
 msgstr "Пустой файл"
 
-#: src/main.cpp:166
+#: src/main.cpp:231
 msgid "Preview"
 msgstr "Предпросмотр"
 
-#: src/main.cpp:172
+#: src/main.cpp:235
+msgid "Information"
+msgstr "Информация"
+
+#: src/main.cpp:246
+msgid "Name"
+msgstr "Имя"
+
+#: src/main.cpp:253
 msgid "Folder name"
 msgstr "Имя папки"
 
-#: src/main.cpp:177
+#: src/main.cpp:258
 msgid "Create"
 msgstr "Создать"
 
-#: src/main.cpp:179
+#: src/main.cpp:260
 msgid "Cancel"
 msgstr "Отмена"
 
-#: src/main.cpp:212
+#: src/main.cpp:293
 msgid "Enter a single folder name."
 msgstr "Введите имя одной папки."
 
-#: src/main.cpp:280
+#: src/main.cpp:364
 msgid "Loading folder…"
 msgstr "Загрузка папки…"
 
-#: src/main.cpp:341
+#: src/main.cpp:422
 msgid "This folder is empty."
 msgstr "Эта папка пуста."
 
-#: src/main.cpp:405
+#: src/main.cpp:456
+msgid "Folder"
+msgstr "Папка"
+
+#: src/main.cpp:456
+msgid "File"
+msgstr "Файл"
+
+#: src/main.cpp:513
 msgid "Usage: plainroot-filemanager [DIRECTORY]"
 msgstr "Использование: plainroot-filemanager [КАТАЛОГ]"
 
-#: src/main.cpp:434
+#: src/main.cpp:543
 msgid "File Manager"
 msgstr "Файловый менеджер"
 
-#: src/main.cpp:466
+#: src/main.cpp:578
 msgid "Could not start the file manager."
 msgstr "Не удалось запустить файловый менеджер."
+
+#~ msgid "Open With"
+#~ msgstr "Открыть с помощью"

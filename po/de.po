@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-filemanager 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 16:10+0200\n"
+"POT-Creation-Date: 2026-12-04 16:42+0200\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: German\n"
@@ -12,122 +12,205 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/main.cpp:91
+#: src/main.cpp:116
 msgid "Up"
 msgstr "Übergeordneter Ordner"
 
-#: src/main.cpp:96
+#: src/main.cpp:121
 msgid "Refresh"
 msgstr "Aktualisieren"
 
-#: src/main.cpp:100
+#: src/main.cpp:125
 msgid "New folder"
 msgstr "Neuer Ordner"
 
-#: src/main.cpp:106 src/main.cpp:127
+#: src/main.cpp:131 src/main.cpp:152
 msgid "Places"
 msgstr "Orte"
 
-#: src/main.cpp:123
+#: src/main.cpp:148
 msgid "Home"
 msgstr "Persönlicher Ordner"
 
-#: src/main.cpp:123
+#: src/main.cpp:148
 msgid "File system"
 msgstr "Dateisystem"
 
-#: src/main.cpp:133
+#: src/main.cpp:158
 msgid "Desktop"
 msgstr "Schreibtisch"
 
-#: src/main.cpp:134
+#: src/main.cpp:159
 msgid "Documents"
 msgstr "Dokumente"
 
-#: src/main.cpp:135
+#: src/main.cpp:160
 msgid "Downloads"
 msgstr "Downloads"
 
-#: src/main.cpp:136
+#: src/main.cpp:161
 msgid "Music"
 msgstr "Musik"
 
-#: src/main.cpp:137
+#: src/main.cpp:162
 msgid "Pictures"
 msgstr "Bilder"
 
-#: src/main.cpp:138
+#: src/main.cpp:163
 msgid "Videos"
 msgstr "Videos"
 
-#: src/main.cpp:157
+#: src/main.cpp:182
 msgid "List"
 msgstr "Liste"
 
-#: src/main.cpp:159
+#: src/main.cpp:184
 msgid "Grid"
 msgstr "Raster"
 
-#: src/main.cpp:161
+#: src/main.cpp:187
+msgid "Show hidden"
+msgstr "Verborgene Dateien anzeigen"
+
+#: src/main.cpp:197 src/main.cpp:226
 msgid "Open"
 msgstr "Öffnen"
 
-#: src/main.cpp:163
+#: src/main.cpp:198
+msgid "Open With…"
+msgstr "Öffnen mit…"
+
+#: src/main.cpp:199
+msgid "Copy"
+msgstr "Kopieren"
+
+#: src/main.cpp:200
+msgid "Paste"
+msgstr "Einfügen"
+
+#: src/main.cpp:201
+msgid "Delete"
+msgstr "Löschen"
+
+#: src/main.cpp:202
+msgid "Properties"
+msgstr "Eigenschaften"
+
+#: src/main.cpp:203
+msgid "No applications available"
+msgstr "Keine Anwendungen verfügbar"
+
+#: src/main.cpp:204
+msgid "No files to paste"
+msgstr "Keine Dateien zum Einfügen"
+
+#: src/main.cpp:205 src/main.cpp:247
+msgid "Type"
+msgstr "Typ"
+
+#: src/main.cpp:206 src/main.cpp:248
+msgid "Size"
+msgstr "Größe"
+
+#: src/main.cpp:207 src/main.cpp:249
+msgid "Modified"
+msgstr "Geändert"
+
+#: src/main.cpp:208
+msgid "Location"
+msgstr "Ort"
+
+#: src/main.cpp:209
+msgid "Close"
+msgstr "Schließen"
+
+#: src/main.cpp:210
+msgid "Owner"
+msgstr "Eigentümer"
+
+#: src/main.cpp:211
+msgid "Permissions"
+msgstr "Berechtigungen"
+
+#: src/main.cpp:223
+msgid "File actions"
+msgstr "Dateiaktionen"
+
+#: src/main.cpp:228
 msgid "File preview"
 msgstr "Dateivorschau"
 
-#: src/main.cpp:163
+#: src/main.cpp:228
 msgid "Loading preview…"
 msgstr "Vorschau wird geladen…"
 
-#: src/main.cpp:163
+#: src/main.cpp:228
 msgid "Preview unavailable"
 msgstr "Vorschau nicht verfügbar"
 
-#: src/main.cpp:163
+#: src/main.cpp:228
 msgid "Preview truncated"
 msgstr "Vorschau abgeschnitten"
 
-#: src/main.cpp:163
+#: src/main.cpp:228
 msgid "Empty file"
 msgstr "Leere Datei"
 
-#: src/main.cpp:166
+#: src/main.cpp:231
 msgid "Preview"
 msgstr "Vorschau"
 
-#: src/main.cpp:172
+#: src/main.cpp:235
+msgid "Information"
+msgstr "Informationen"
+
+#: src/main.cpp:246
+msgid "Name"
+msgstr "Name"
+
+#: src/main.cpp:253
 msgid "Folder name"
 msgstr "Ordnername"
 
-#: src/main.cpp:177
+#: src/main.cpp:258
 msgid "Create"
 msgstr "Erstellen"
 
-#: src/main.cpp:179
+#: src/main.cpp:260
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: src/main.cpp:212
+#: src/main.cpp:293
 msgid "Enter a single folder name."
 msgstr "Geben Sie einen einzelnen Ordnernamen ein."
 
-#: src/main.cpp:280
+#: src/main.cpp:364
 msgid "Loading folder…"
 msgstr "Ordner wird geladen…"
 
-#: src/main.cpp:341
+#: src/main.cpp:422
 msgid "This folder is empty."
 msgstr "Dieser Ordner ist leer."
 
-#: src/main.cpp:405
+#: src/main.cpp:456
+msgid "Folder"
+msgstr "Ordner"
+
+#: src/main.cpp:456
+msgid "File"
+msgstr "Datei"
+
+#: src/main.cpp:513
 msgid "Usage: plainroot-filemanager [DIRECTORY]"
 msgstr "Aufruf: plainroot-filemanager [VERZEICHNIS]"
 
-#: src/main.cpp:434
+#: src/main.cpp:543
 msgid "File Manager"
 msgstr "Dateiverwaltung"
 
-#: src/main.cpp:466
+#: src/main.cpp:578
 msgid "Could not start the file manager."
 msgstr "Die Dateiverwaltung konnte nicht gestartet werden."
+
+#~ msgid "Open With"
+#~ msgstr "Öffnen mit"

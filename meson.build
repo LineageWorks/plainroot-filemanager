@@ -3,10 +3,10 @@ project('plainroot-filemanager', 'cpp', version: '0.1.0',
   meson_version: '>= 1.3.0', default_options: ['cpp_std=c++23', 'warning_level=3'])
 
 gio = dependency('gio-2.0', version: '>= 2.66')
-ui = dependency('plainroot-ui', version: '>= 0.40.0')
+ui = dependency('plainroot-ui', version: '>= 0.41.0')
 toolkit = dependency('plainroot-toolkit', version: '>= 0.21.0')
 localization = dependency('plainroot-i18n')
-preview = dependency('plainroot-toolkit-file-preview')
+preview = dependency('plainroot-toolkit-file-preview', version: '>= 0.2.0')
 manager = executable('plainroot-filemanager', 'src/main.cpp', 'src/files.cpp',
   dependencies: [gio, ui, toolkit, localization, preview], install: true)
 subdir('po')

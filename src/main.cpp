@@ -3,6 +3,7 @@
 #include <plainroot/i18n/i18n.h>
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/toolkit/file_preview.h>
+#include <plainroot/toolkit/file_actions.h>
 #include <plainroot/ui/ui.h>
 #include <plainroot/ui/style.h>
 
@@ -24,6 +25,19 @@ bool add(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
 
 using Widget = plainroot_ui_widget;
 
+std::string display_size(goffset size) {
+  static constexpr const char *units[] = {"B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"};
+  double value = size < 0 ? 0 : static_cast<double>(size);
+  unsigned unit = 0;
+  while (value >= 1024 && unit + 1 < std::size(units)) {
+    value /= 1024;
+    ++unit;
+  }
+  char number[G_ASCII_DTOSTR_BUF_SIZE];
+  g_ascii_formatd(number, sizeof(number), unit ? "%.1f" : "%.0f", value);
+  return std::string(number) + " " + units[unit];
+}
+
 struct Browser : std::enable_shared_from_this<Browser> {
   struct Row {
     Browser *browser;
@@ -33,6 +47,8 @@ struct Browser : std::enable_shared_from_this<Browser> {
 
   plainroot_ui_context *context = nullptr;
   plainroot_toolkit_window *window = nullptr;
+  plainroot_toolkit_application *application = nullptr;
+  plainroot_toolkit_file_actions *actions = nullptr;
   struct Crumb { Browser *browser; GFile *file; ~Crumb() { g_object_unref(file); } };
   Widget *path = nullptr;
   Widget *path_holder = nullptr;
@@ -40,12 +56,20 @@ struct Browser : std::enable_shared_from_this<Browser> {
   Widget *places_button = nullptr;
   Widget *places_menu = nullptr;
   Widget *open_button = nullptr;
+  Widget *actions_button = nullptr;
   Widget *list_button = nullptr;
   Widget *grid_button = nullptr;
+  Widget *hidden_button = nullptr;
+  Widget *preview_content = nullptr;
+  Widget *info_name = nullptr;
+  Widget *info_type = nullptr;
+  Widget *info_size = nullptr;
+  Widget *info_modified = nullptr;
   Widget *preview_heading = nullptr;
   Widget *preview_panel = nullptr;
   plainroot_toolkit_file_preview *preview = nullptr;
   bool grid = false;
+  bool show_hidden = false;
   Row *selected = nullptr;
   std::vector<std::unique_ptr<Crumb>> crumbs;
   std::vector<std::unique_ptr<Crumb>> places;
@@ -60,6 +84,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
   std::vector<Row> rows;
 
   ~Browser() {
+    if (actions) plainroot_toolkit_file_actions_destroy_v1(actions);
     if (preview) plainroot_toolkit_file_preview_destroy_v1(preview);
     if (pending)
       g_cancellable_cancel(pending);
@@ -158,6 +183,46 @@ struct Browser : std::enable_shared_from_this<Browser> {
       [](void *data, Widget *) { static_cast<Browser *>(data)->set_grid(false); }, this);
     grid_button = plainroot_ui_chip_create_v1(context, PLAINROOT_UI_CHIP_FILTER, tr("Grid"), std::strlen(tr("Grid")), 0, 0,
       [](void *data, Widget *) { static_cast<Browser *>(data)->set_grid(true); }, this);
+    hidden_button = plainroot_ui_chip_create_v1(context, PLAINROOT_UI_CHIP_FILTER,
+        tr("Show hidden"), std::strlen(tr("Show hidden")), 0, 0,
+        [](void *data, Widget *control) {
+          auto &self = *static_cast<Browser *>(data);
+          uint32_t checked = 0;
+          plainroot_ui_chip_get_selected_v1(control, &checked);
+          self.show_hidden = checked;
+          if (self.folder) self.visit(self.folder);
+        }, this);
+    plainroot_toolkit_file_action_labels_v1 action_labels{};
+    action_labels.struct_size = sizeof(action_labels);
+    action_labels.open = tr("Open");
+    action_labels.open_with = tr("Open With…");
+    action_labels.copy = tr("Copy");
+    action_labels.paste = tr("Paste");
+    action_labels.remove = tr("Delete");
+    action_labels.properties = tr("Properties");
+    action_labels.no_apps = tr("No applications available");
+    action_labels.no_files = tr("No files to paste");
+    action_labels.type = tr("Type");
+    action_labels.size = tr("Size");
+    action_labels.modified = tr("Modified");
+    action_labels.location = tr("Location");
+    action_labels.close = tr("Close");
+    action_labels.owner = tr("Owner");
+    action_labels.permissions = tr("Permissions");
+    actions = plainroot_toolkit_file_actions_create_v1(context, application, &action_labels,
+      [](void *data, uint32_t event, const char *path, const char *message) {
+        auto &self = *static_cast<Browser *>(data);
+        if (event == PLAINROOT_TOOLKIT_FILE_ACTION_OPEN) self.open_selected();
+        else if (event == PLAINROOT_TOOLKIT_FILE_ACTION_CHANGED && path && self.folder) {
+          g_autoptr(GFile) changed = g_file_new_for_path(path);
+          if (g_file_equal(changed, self.folder)) self.visit(self.folder);
+        } else if (event == PLAINROOT_TOOLKIT_FILE_ACTION_ERROR && message) self.message(message);
+        else if (event == PLAINROOT_TOOLKIT_FILE_ACTION_REDRAW) self.redraw();
+      }, this);
+    if (!actions) return false;
+    actions_button = button(tr("File actions"), [](void *data, Widget *anchor) {
+      static_cast<Browser *>(data)->show_actions(anchor);
+    });
     open_button = button(tr("Open"), [](void *data, Widget *) { static_cast<Browser *>(data)->open_selected(); });
     plainroot_ui_widget_set_enabled_v1(open_button, 0);
     preview = plainroot_toolkit_file_preview_create_v1(context, tr("File preview"), tr("Loading preview…"), tr("Preview unavailable"), tr("Preview truncated"), tr("Empty file"));
@@ -165,7 +230,23 @@ struct Browser : std::enable_shared_from_this<Browser> {
     preview_panel = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 8, 0);
     preview_heading = plainroot_ui_label_create_v1(context, tr("Preview"), std::strlen(tr("Preview")), PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
     add(preview_panel, preview_heading);
-    add(preview_panel, plainroot_toolkit_file_preview_widget_v1(preview));
+    preview_content = plainroot_toolkit_file_preview_widget_v1(preview);
+    add(preview_panel, preview_content);
+    auto *info_heading = plainroot_ui_label_create_v1(context, tr("Information"), std::strlen(tr("Information")), PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
+    plainroot_ui_label_set_typography_v1(info_heading, PLAINROOT_UI_LABEL_TITLE_SMALL);
+    add(preview_panel, info_heading);
+    auto info_row = [&](const char *title, Widget **value) {
+      auto *line = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 2, 0);
+      auto *label = plainroot_ui_label_create_v1(context, title, std::strlen(title), PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
+      *value = plainroot_ui_label_create_v1(context, "", 0, PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
+      add(preview_panel, line);
+      add(line, label);
+      add(line, *value);
+    };
+    info_row(tr("Name"), &info_name);
+    info_row(tr("Type"), &info_type);
+    info_row(tr("Size"), &info_size);
+    info_row(tr("Modified"), &info_modified);
     plainroot_ui_widget_set_visible_v1(preview_panel, 0);
     form = plainroot_ui_adaptive_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL,
                                                PLAINROOT_UI_AXIS_HORIZONTAL, 480, 8, 0);
@@ -189,7 +270,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
     auto *content = plainroot_ui_adaptive_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL, 600, 12, 1);
     return add(padding, page) && add(page, toolbar) && add(toolbar, places_button) &&
            add(toolbar, up) && add(toolbar, refresh) && add(toolbar, new_folder) &&
-           add(toolbar, list_button) && add(toolbar, grid_button) && add(toolbar, open_button) &&
+           add(toolbar, list_button) && add(toolbar, grid_button) && add(toolbar, hidden_button) && add(toolbar, actions_button) && add(toolbar, open_button) &&
            add(page, path_holder) && add(page, form) && add(form, name) &&
            add(form, create_button) && add(form, cancel) && add(page, status) &&
            add(page, body) && add(body, sidebar) && add(body, content) &&
@@ -234,6 +315,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
   }
 
   void visit(GFile *target) {
+    plainroot_toolkit_file_actions_close_v1(actions);
     if (pending) g_cancellable_cancel(pending);
     g_clear_object(&pending);
     pending = g_cancellable_new();
@@ -282,10 +364,11 @@ struct Browser : std::enable_shared_from_this<Browser> {
     message(tr("Loading folder…"));
     g_autoptr(GTask) task = g_task_new(folder, pending, loaded,
                                         new std::weak_ptr<Browser>(weak_from_this()));
-    g_task_run_in_thread(task, [](GTask *job, gpointer source, gpointer, GCancellable *cancel) {
+    g_task_set_task_data(task, GINT_TO_POINTER(show_hidden), nullptr);
+    g_task_run_in_thread(task, [](GTask *job, gpointer source, gpointer task_data, GCancellable *cancel) {
       auto entries = std::make_unique<std::vector<files::Entry>>();
       GError *error = nullptr;
-      if (!files::list_directory(G_FILE(source), cancel, *entries, &error)) {
+      if (!files::list_directory(G_FILE(source), cancel, *entries, &error, GPOINTER_TO_INT(task_data))) {
         g_task_return_error(job, error);
         return;
       }
@@ -314,6 +397,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
   }
 
   void show_entries(std::vector<files::Entry> &entries) {
+    plainroot_toolkit_file_actions_close_v1(actions);
     plainroot_ui_widget_remove_child_v1(scroll, listing);
     plainroot_ui_widget_destroy_subtree_v1(listing);
     rows.clear();
@@ -326,6 +410,12 @@ struct Browser : std::enable_shared_from_this<Browser> {
       row.control = plainroot_ui_selection_tile_create_v1(context,
           row.entry.directory ? PLAINROOT_UI_ICON_FOLDER : PLAINROOT_UI_ICON_INSERT_DRIVE_FILE,
           row.entry.display_name.c_str(), row.entry.display_name.size(), grid, 0, 0, activate, &row);
+      plainroot_ui_widget_set_click_handlers_v1(row.control, activate,
+          [](void *data, Widget *) {
+            auto &row = *static_cast<Row *>(data);
+            row.browser->select(row);
+            row.browser->open_selected();
+          }, &row);
       add(listing, row.control);
     }
     plainroot_ui_scroll_area_set_offset_v1(scroll, 0, 0);
@@ -350,17 +440,44 @@ struct Browser : std::enable_shared_from_this<Browser> {
     }
   }
 
-  static void activate(void *data, Widget *) {
-    auto &row = *static_cast<Row *>(data);
-    Browser &self = *row.browser;
+  void select(Row &row) {
+    Browser &self = *this;
     for (auto &item : self.rows) plainroot_ui_selection_tile_set_selected_v1(item.control, &item == &row);
     self.selected = &row;
     plainroot_ui_widget_set_enabled_v1(self.open_button, 1);
-    plainroot_ui_widget_set_visible_v1(self.preview_panel, !row.entry.directory);
+    plainroot_ui_widget_set_visible_v1(self.preview_panel, 1);
+    plainroot_ui_widget_set_visible_v1(self.preview_heading, !row.entry.directory);
+    plainroot_ui_widget_set_visible_v1(self.preview_content, !row.entry.directory);
+    auto set_info = [](Widget *widget, const char *value) {
+      plainroot_ui_widget_set_text_v1(widget, value, std::strlen(value));
+    };
+    set_info(self.info_name, row.entry.display_name.c_str());
+    g_autofree char *type = row.entry.directory ? nullptr : g_content_type_get_description(row.entry.content_type.c_str());
+    set_info(self.info_type, row.entry.directory ? tr("Folder") : (type ? type : tr("File")));
+    const std::string size = row.entry.directory ? "—" : display_size(row.entry.size);
+    set_info(self.info_size, size.c_str());
+    g_autoptr(GDateTime) modified = row.entry.modified >= 0 ? g_date_time_new_from_unix_local(row.entry.modified) : nullptr;
+    g_autofree char *date = modified ? g_date_time_format(modified, "%x %X") : nullptr;
+    set_info(self.info_modified, date ? date : "—");
     g_autoptr(GFile) target = g_file_get_child(self.folder, row.entry.name.c_str());
     g_autofree char *native = row.entry.directory ? nullptr : g_file_get_path(target);
     plainroot_toolkit_file_preview_select_v1(self.preview, native);
     self.redraw();
+  }
+
+  static void activate(void *data, Widget *anchor) {
+    auto &row = *static_cast<Row *>(data);
+    row.browser->select(row);
+    row.browser->show_actions(anchor);
+  }
+
+  void show_actions(Widget *anchor) {
+    g_autofree char *directory = folder ? g_file_get_path(folder) : nullptr;
+    if (!directory) return;
+    g_autoptr(GFile) target = selected ? g_file_get_child(folder, selected->entry.name.c_str()) : nullptr;
+    g_autofree char *path = target ? g_file_get_path(target) : nullptr;
+    plainroot_toolkit_file_actions_show_v1(actions, anchor, path, directory);
+    redraw();
   }
 
   void open_selected() {
@@ -418,6 +535,7 @@ int main(int argc, char **argv) {
   auto *app = plainroot_toolkit_application_create_v1(&options, error.data(), error.size());
   auto browser = std::make_shared<Browser>();
   browser->context = context;
+  browser->application = app;
 
   plainroot_toolkit_window_options_v1 window{};
   window.struct_size = sizeof(window);
@@ -435,6 +553,7 @@ int main(int argc, char **argv) {
       plainroot_toolkit_window_create_v1(app, &window, nullptr, nullptr, &browser->window,
                                           error.data(), error.size()) == PLAINROOT_TOOLKIT_RESULT_OK) {
     g_autoptr(GFile) start = g_file_new_for_path(argc == 2 ? argv[1] : g_get_home_dir());
+    plainroot_toolkit_file_actions_set_window_v1(browser->actions, browser->window, text.text_direction);
     plainroot_toolkit_file_preview_set_window_v1(browser->preview, browser->window);
     plainroot_toolkit_window_set_ready_callback_v1(browser->window,
       [](void *data, plainroot_toolkit_window *ready_window) {
@@ -450,6 +569,8 @@ int main(int argc, char **argv) {
       }, browser.get());
     browser->visit(start);
     code = plainroot_toolkit_application_run_v1(app, error.data(), error.size()) == PLAINROOT_TOOLKIT_RESULT_OK ? 0 : 1;
+    plainroot_toolkit_file_actions_destroy_v1(browser->actions);
+    browser->actions = nullptr;
     plainroot_toolkit_file_preview_destroy_v1(browser->preview);
     browser->preview = nullptr;
     plainroot_toolkit_window_destroy(browser->window);

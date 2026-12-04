@@ -21,6 +21,11 @@ int main() {
             files::valid_folder_name("תיקייה") &&
             !files::valid_folder_name("") && !files::valid_folder_name(".") &&
             !files::valid_folder_name("..") && !files::valid_folder_name("a/b");
+  entries.clear();
+  ok = ok && files::list_directory(folder, nullptr, entries, &error, true) &&
+       entries.size() == 3 && entries[0].directory &&
+       entries[1].name == ".hidden" && entries[1].hidden &&
+       entries[2].name == "a" && !entries[2].hidden;
   if (!ok) std::fprintf(stderr, "%s\n", error ? error->message : "Unexpected directory listing or folder name");
   g_remove(hidden);
   g_remove(file);

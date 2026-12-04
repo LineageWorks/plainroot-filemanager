@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-filemanager 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 16:10+0200\n"
+"POT-Creation-Date: 2026-12-04 16:42+0200\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Arabic\n"
@@ -13,122 +13,205 @@ msgstr ""
 "Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 "
 "&& n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);\n"
 
-#: src/main.cpp:91
+#: src/main.cpp:116
 msgid "Up"
 msgstr "المجلد الأعلى"
 
-#: src/main.cpp:96
+#: src/main.cpp:121
 msgid "Refresh"
 msgstr "تحديث"
 
-#: src/main.cpp:100
+#: src/main.cpp:125
 msgid "New folder"
 msgstr "مجلد جديد"
 
-#: src/main.cpp:106 src/main.cpp:127
+#: src/main.cpp:131 src/main.cpp:152
 msgid "Places"
 msgstr "الأماكن"
 
-#: src/main.cpp:123
+#: src/main.cpp:148
 msgid "Home"
 msgstr "المجلد الشخصي"
 
-#: src/main.cpp:123
+#: src/main.cpp:148
 msgid "File system"
 msgstr "نظام الملفات"
 
-#: src/main.cpp:133
+#: src/main.cpp:158
 msgid "Desktop"
 msgstr "سطح المكتب"
 
-#: src/main.cpp:134
+#: src/main.cpp:159
 msgid "Documents"
 msgstr "المستندات"
 
-#: src/main.cpp:135
+#: src/main.cpp:160
 msgid "Downloads"
 msgstr "التنزيلات"
 
-#: src/main.cpp:136
+#: src/main.cpp:161
 msgid "Music"
 msgstr "الموسيقى"
 
-#: src/main.cpp:137
+#: src/main.cpp:162
 msgid "Pictures"
 msgstr "الصور"
 
-#: src/main.cpp:138
+#: src/main.cpp:163
 msgid "Videos"
 msgstr "الفيديو"
 
-#: src/main.cpp:157
+#: src/main.cpp:182
 msgid "List"
 msgstr "قائمة"
 
-#: src/main.cpp:159
+#: src/main.cpp:184
 msgid "Grid"
 msgstr "شبكة"
 
-#: src/main.cpp:161
+#: src/main.cpp:187
+msgid "Show hidden"
+msgstr "إظهار الملفات المخفية"
+
+#: src/main.cpp:197 src/main.cpp:226
 msgid "Open"
 msgstr "فتح"
 
-#: src/main.cpp:163
+#: src/main.cpp:198
+msgid "Open With…"
+msgstr "فتح باستخدام…"
+
+#: src/main.cpp:199
+msgid "Copy"
+msgstr "نسخ"
+
+#: src/main.cpp:200
+msgid "Paste"
+msgstr "لصق"
+
+#: src/main.cpp:201
+msgid "Delete"
+msgstr "حذف"
+
+#: src/main.cpp:202
+msgid "Properties"
+msgstr "الخصائص"
+
+#: src/main.cpp:203
+msgid "No applications available"
+msgstr "لا توجد تطبيقات متاحة"
+
+#: src/main.cpp:204
+msgid "No files to paste"
+msgstr "لا توجد ملفات للصق"
+
+#: src/main.cpp:205 src/main.cpp:247
+msgid "Type"
+msgstr "النوع"
+
+#: src/main.cpp:206 src/main.cpp:248
+msgid "Size"
+msgstr "الحجم"
+
+#: src/main.cpp:207 src/main.cpp:249
+msgid "Modified"
+msgstr "تاريخ التعديل"
+
+#: src/main.cpp:208
+msgid "Location"
+msgstr "الموقع"
+
+#: src/main.cpp:209
+msgid "Close"
+msgstr "إغلاق"
+
+#: src/main.cpp:210
+msgid "Owner"
+msgstr "المالك"
+
+#: src/main.cpp:211
+msgid "Permissions"
+msgstr "الأذونات"
+
+#: src/main.cpp:223
+msgid "File actions"
+msgstr "إجراءات الملفات"
+
+#: src/main.cpp:228
 msgid "File preview"
 msgstr "معاينة الملف"
 
-#: src/main.cpp:163
+#: src/main.cpp:228
 msgid "Loading preview…"
 msgstr "جارٍ تحميل المعاينة…"
 
-#: src/main.cpp:163
+#: src/main.cpp:228
 msgid "Preview unavailable"
 msgstr "المعاينة غير متاحة"
 
-#: src/main.cpp:163
+#: src/main.cpp:228
 msgid "Preview truncated"
 msgstr "اقتُطعت المعاينة"
 
-#: src/main.cpp:163
+#: src/main.cpp:228
 msgid "Empty file"
 msgstr "ملف فارغ"
 
-#: src/main.cpp:166
+#: src/main.cpp:231
 msgid "Preview"
 msgstr "معاينة"
 
-#: src/main.cpp:172
+#: src/main.cpp:235
+msgid "Information"
+msgstr "المعلومات"
+
+#: src/main.cpp:246
+msgid "Name"
+msgstr "الاسم"
+
+#: src/main.cpp:253
 msgid "Folder name"
 msgstr "اسم المجلد"
 
-#: src/main.cpp:177
+#: src/main.cpp:258
 msgid "Create"
 msgstr "إنشاء"
 
-#: src/main.cpp:179
+#: src/main.cpp:260
 msgid "Cancel"
 msgstr "إلغاء"
 
-#: src/main.cpp:212
+#: src/main.cpp:293
 msgid "Enter a single folder name."
 msgstr "أدخل اسم مجلد واحد."
 
-#: src/main.cpp:280
+#: src/main.cpp:364
 msgid "Loading folder…"
 msgstr "جارٍ تحميل المجلد…"
 
-#: src/main.cpp:341
+#: src/main.cpp:422
 msgid "This folder is empty."
 msgstr "هذا المجلد فارغ."
 
-#: src/main.cpp:405
+#: src/main.cpp:456
+msgid "Folder"
+msgstr "مجلد"
+
+#: src/main.cpp:456
+msgid "File"
+msgstr "ملف"
+
+#: src/main.cpp:513
 msgid "Usage: plainroot-filemanager [DIRECTORY]"
 msgstr "الاستخدام: plainroot-filemanager [المجلد]"
 
-#: src/main.cpp:434
+#: src/main.cpp:543
 msgid "File Manager"
 msgstr "مدير الملفات"
 
-#: src/main.cpp:466
+#: src/main.cpp:578
 msgid "Could not start the file manager."
 msgstr "تعذّر تشغيل مدير الملفات."
+
+#~ msgid "Open With"
+#~ msgstr "فتح باستخدام"
