@@ -168,9 +168,6 @@ msgstr "Leere Datei"
 msgid "Preview"
 msgstr "Vorschau"
 
-#: src/main.cpp:237
-msgid "Information"
-msgstr "Informationen"
 
 #: src/main.cpp:248
 msgid "Name"
@@ -257,3 +254,36 @@ msgstr "Ursprünglicher Ort"
 
 msgid "Deleted on"
 msgstr "Gelöscht am"
+
+msgid "Close File Manager"
+msgstr "Dateiverwaltung schließen"
+
+msgid "Find in this folder"
+msgstr "In diesem Ordner suchen"
+
+msgid "Clear filter"
+msgstr "Filter zurücksetzen"
+
+msgid "Close preview"
+msgstr "Vorschau schließen"
+
+msgid "Filter"
+msgstr "Filtern"
+
+msgid "No matching files."
+msgstr "Keine passenden Dateien."
+
+msgid "Toggle floating mode"
+msgstr "Schwebemodus umschalten"
+
+#, c-format
+msgid "%zu item"
+msgid_plural "%zu items"
+msgstr[0] "%zu Eintrag"
+msgstr[1] "%zu Einträge"
+
+#, c-format
+msgid "%zu selected item"
+msgid_plural "%zu selected items"
+msgstr[0] "%zu ausgewählter Eintrag"
+msgstr[1] "%zu ausgewählte Einträge"

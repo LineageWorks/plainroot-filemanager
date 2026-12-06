@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-filemanager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 17:29+0200\n"
+"POT-Creation-Date: 2026-12-06 10:35+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,259 +16,298 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: src/main.cpp:143
-msgid "Up"
-msgstr ""
-
-#: src/main.cpp:148
-msgid "Refresh"
-msgstr ""
-
-#: src/main.cpp:152
-msgid "New folder"
-msgstr ""
-
-#: src/main.cpp:156 src/main.cpp:177
-msgid "Places"
-msgstr ""
-
-#: src/main.cpp:173
-msgid "Home"
-msgstr ""
-
-#: src/main.cpp:173
-msgid "File system"
-msgstr ""
-
-#: src/main.cpp:183
-msgid "Desktop"
-msgstr ""
-
-#: src/main.cpp:184
-msgid "Documents"
-msgstr ""
-
-#: src/main.cpp:185
-msgid "Downloads"
-msgstr ""
-
-#: src/main.cpp:186
-msgid "Music"
-msgstr ""
-
-#: src/main.cpp:187
-msgid "Pictures"
-msgstr ""
-
-#: src/main.cpp:188
-msgid "Videos"
-msgstr ""
-
-#: src/main.cpp:208 src/main.cpp:655
-msgid "Trash"
-msgstr ""
-
-#: src/main.cpp:211
-msgid "Back"
-msgstr ""
-
-#: src/main.cpp:212
-msgid "Forward"
-msgstr ""
-
-#: src/main.cpp:213
-msgid "More"
-msgstr ""
-
-#: src/main.cpp:225
-msgid "Edit location"
-msgstr ""
-
-#: src/main.cpp:226 src/main.cpp:257 src/main.cpp:455 src/main.cpp:456
-msgid "Rename"
-msgstr ""
-
-#: src/main.cpp:227 src/main.cpp:261
-msgid "Copy"
-msgstr ""
-
-#: src/main.cpp:228 src/main.cpp:256
-msgid "Cut"
-msgstr ""
-
-#: src/main.cpp:229
-msgid "Move here"
-msgstr ""
-
-#: src/main.cpp:230
-msgid "Restore"
-msgstr ""
-
-#: src/main.cpp:231 src/main.cpp:232
-msgid "Select multiple"
-msgstr ""
-
-#: src/main.cpp:241
-msgid "List"
-msgstr ""
-
-#: src/main.cpp:243
-msgid "Grid"
-msgstr ""
-
-#: src/main.cpp:246
-msgid "Show hidden"
-msgstr ""
-
-#: src/main.cpp:258
-msgid "Set default application…"
-msgstr ""
-
-#: src/main.cpp:259 src/main.cpp:298 src/main.cpp:456
-msgid "Open"
-msgstr ""
-
-#: src/main.cpp:260
-msgid "Open With…"
-msgstr ""
-
-#: src/main.cpp:262
-msgid "Paste"
-msgstr ""
-
-#: src/main.cpp:263
-msgid "Delete"
-msgstr ""
-
-#: src/main.cpp:264
-msgid "Properties"
-msgstr ""
-
-#: src/main.cpp:265
-msgid "No applications available"
-msgstr ""
-
-#: src/main.cpp:266
-msgid "No files to paste"
-msgstr ""
-
-#: src/main.cpp:267 src/main.cpp:322
-msgid "Type"
-msgstr ""
-
-#: src/main.cpp:268 src/main.cpp:323
-msgid "Size"
-msgstr ""
-
-#: src/main.cpp:269 src/main.cpp:324
-msgid "Modified"
-msgstr ""
-
-#: src/main.cpp:270 src/main.cpp:455
-msgid "Location"
-msgstr ""
-
-#: src/main.cpp:271
-msgid "Close"
-msgstr ""
-
-#: src/main.cpp:272
-msgid "Owner"
-msgstr ""
-
-#: src/main.cpp:273
-msgid "Permissions"
-msgstr ""
-
-#: src/main.cpp:274
-msgid "Trash is unavailable here. Permanently delete this item?"
-msgstr ""
-
-#: src/main.cpp:275 src/main.cpp:335
-msgid "Cancel"
-msgstr ""
-
-#: src/main.cpp:295
-msgid "File actions"
-msgstr ""
-
-#: src/main.cpp:300
-msgid "File preview"
-msgstr ""
-
-#: src/main.cpp:300
-msgid "Loading preview…"
-msgstr ""
-
-#: src/main.cpp:300
-msgid "Preview unavailable"
-msgstr ""
-
-#: src/main.cpp:300
-msgid "Preview truncated"
-msgstr ""
-
-#: src/main.cpp:300
-msgid "Empty file"
-msgstr ""
-
-#: src/main.cpp:303
-msgid "Preview"
-msgstr ""
-
-#: src/main.cpp:307
-msgid "Information"
-msgstr ""
-
-#: src/main.cpp:319
-msgid "Original location"
-msgstr ""
-
-#: src/main.cpp:320
-msgid "Deleted on"
-msgstr ""
-
-#: src/main.cpp:321
-msgid "Name"
-msgstr ""
-
-#: src/main.cpp:328 src/main.cpp:455
-msgid "Folder name"
-msgstr ""
-
-#: src/main.cpp:333 src/main.cpp:456
-msgid "Create"
-msgstr ""
-
-#: src/main.cpp:561
-msgid "Enter a single folder name."
-msgstr ""
-
-#: src/main.cpp:671
-msgid "Loading folder…"
-msgstr ""
-
-#: src/main.cpp:814
-msgid "This folder is empty."
-msgstr ""
-
-#: src/main.cpp:842
-msgid "Folder"
-msgstr ""
-
-#: src/main.cpp:842
-msgid "File"
-msgstr ""
-
-#: src/main.cpp:922
-msgid "Usage: plainroot-filemanager [DIRECTORY]"
-msgstr ""
-
-#: src/main.cpp:952
+#: src/main.cpp:363 src/main.cpp:1468
 msgid "File Manager"
 msgstr ""
 
-#: src/main.cpp:1008
+#: src/main.cpp:371
+msgid "Close File Manager"
+msgstr ""
+
+#: src/main.cpp:388
+msgid "Up"
+msgstr ""
+
+#: src/main.cpp:393 src/main.cpp:470
+msgid "New folder"
+msgstr ""
+
+#: src/main.cpp:397 src/main.cpp:422
+msgid "Places"
+msgstr ""
+
+#: src/main.cpp:414 src/main.cpp:1038
+msgid "Home"
+msgstr ""
+
+#: src/main.cpp:414
+msgid "File system"
+msgstr ""
+
+#: src/main.cpp:428
+msgid "Desktop"
+msgstr ""
+
+#: src/main.cpp:429
+msgid "Documents"
+msgstr ""
+
+#: src/main.cpp:430
+msgid "Downloads"
+msgstr ""
+
+#: src/main.cpp:431
+msgid "Music"
+msgstr ""
+
+#: src/main.cpp:432
+msgid "Pictures"
+msgstr ""
+
+#: src/main.cpp:433
+msgid "Videos"
+msgstr ""
+
+#: src/main.cpp:451 src/main.cpp:1038
+msgid "Trash"
+msgstr ""
+
+#: src/main.cpp:454
+msgid "Back"
+msgstr ""
+
+#: src/main.cpp:455
+msgid "Forward"
+msgstr ""
+
+#: src/main.cpp:456
+msgid "More"
+msgstr ""
+
+#: src/main.cpp:468
+msgid "Refresh"
+msgstr ""
+
+#: src/main.cpp:469
+msgid "Edit location"
+msgstr ""
+
+#: src/main.cpp:472 src/main.cpp:521 src/main.cpp:560 src/main.cpp:798
+msgid "Open"
+msgstr ""
+
+#: src/main.cpp:474 src/main.cpp:519 src/main.cpp:805
+msgid "Rename"
+msgstr ""
+
+#: src/main.cpp:475 src/main.cpp:523
+msgid "Copy"
+msgstr ""
+
+#: src/main.cpp:476 src/main.cpp:518
+msgid "Cut"
+msgstr ""
+
+#: src/main.cpp:477
+msgid "Move here"
+msgstr ""
+
+#: src/main.cpp:478
+msgid "Restore"
+msgstr ""
+
+#: src/main.cpp:481
+msgid "Toggle floating mode"
+msgstr ""
+
+#: src/main.cpp:482
+msgid "Select multiple"
+msgstr ""
+
+#: src/main.cpp:492 src/main.cpp:801
+msgid "Find in this folder"
+msgstr ""
+
+#: src/main.cpp:494
+msgid "Clear filter"
+msgstr ""
+
+#: src/main.cpp:501 src/main.cpp:532 src/main.cpp:797
+msgid "Location"
+msgstr ""
+
+#: src/main.cpp:503
+msgid "List"
+msgstr ""
+
+#: src/main.cpp:505
+msgid "Grid"
+msgstr ""
+
+#: src/main.cpp:507
+msgid "Show hidden"
+msgstr ""
+
+#: src/main.cpp:520
+msgid "Set default application…"
+msgstr ""
+
+#: src/main.cpp:522
+msgid "Open With…"
+msgstr ""
+
+#: src/main.cpp:524
+msgid "Paste"
+msgstr ""
+
+#: src/main.cpp:525
+msgid "Delete"
+msgstr ""
+
+#: src/main.cpp:526
+msgid "Properties"
+msgstr ""
+
+#: src/main.cpp:527
+msgid "No applications available"
+msgstr ""
+
+#: src/main.cpp:528
+msgid "No files to paste"
+msgstr ""
+
+#: src/main.cpp:529 src/main.cpp:599
+msgid "Type"
+msgstr ""
+
+#: src/main.cpp:530 src/main.cpp:600
+msgid "Size"
+msgstr ""
+
+#: src/main.cpp:531 src/main.cpp:601
+msgid "Modified"
+msgstr ""
+
+#: src/main.cpp:533
+msgid "Close"
+msgstr ""
+
+#: src/main.cpp:534
+msgid "Owner"
+msgstr ""
+
+#: src/main.cpp:535
+msgid "Permissions"
+msgstr ""
+
+#: src/main.cpp:536
+msgid "Trash is unavailable here. Permanently delete this item?"
+msgstr ""
+
+#: src/main.cpp:537 src/main.cpp:615
+msgid "Cancel"
+msgstr ""
+
+#: src/main.cpp:557
+msgid "File actions"
+msgstr ""
+
+#: src/main.cpp:563
+msgid "File preview"
+msgstr ""
+
+#: src/main.cpp:563
+msgid "Loading preview…"
+msgstr ""
+
+#: src/main.cpp:563
+msgid "Preview unavailable"
+msgstr ""
+
+#: src/main.cpp:563
+msgid "Preview truncated"
+msgstr ""
+
+#: src/main.cpp:563
+msgid "Empty file"
+msgstr ""
+
+#: src/main.cpp:569 src/main.cpp:602
+msgid "Preview"
+msgstr ""
+
+#: src/main.cpp:571
+msgid "Close preview"
+msgstr ""
+
+#: src/main.cpp:596
+msgid "Original location"
+msgstr ""
+
+#: src/main.cpp:597
+msgid "Deleted on"
+msgstr ""
+
+#: src/main.cpp:598
+msgid "Name"
+msgstr ""
+
+#: src/main.cpp:606 src/main.cpp:792
+msgid "Folder name"
+msgstr ""
+
+#: src/main.cpp:613 src/main.cpp:793
+msgid "Create"
+msgstr ""
+
+#: src/main.cpp:679
+#, c-format
+msgid "%zu item"
+msgid_plural "%zu items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/main.cpp:681
+#, c-format
+msgid "%zu selected item"
+msgid_plural "%zu selected items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/main.cpp:802
+msgid "Filter"
+msgstr ""
+
+#: src/main.cpp:942
+msgid "Enter a single folder name."
+msgstr ""
+
+#: src/main.cpp:1061
+msgid "Loading folder…"
+msgstr ""
+
+#: src/main.cpp:1236
+msgid "This folder is empty."
+msgstr ""
+
+#: src/main.cpp:1236
+msgid "No matching files."
+msgstr ""
+
+#: src/main.cpp:1267
+msgid "Folder"
+msgstr ""
+
+#: src/main.cpp:1267
+msgid "File"
+msgstr ""
+
+#: src/main.cpp:1436
+msgid "Usage: plainroot-filemanager [DIRECTORY]"
+msgstr ""
+
+#: src/main.cpp:1527
 msgid "Could not start the file manager."
 msgstr ""

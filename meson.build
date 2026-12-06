@@ -7,9 +7,10 @@ storage = dependency('plainroot-storage-client')
 ui = dependency('plainroot-ui', version: '>= 0.47.0')
 toolkit = dependency('plainroot-toolkit', version: '>= 0.30.0')
 localization = dependency('plainroot-i18n')
+image = dependency('plainroot-image')
 preview = dependency('plainroot-toolkit-file-preview', version: '>= 0.5.0')
 manager = executable('plainroot-filemanager', 'src/main.cpp', 'src/files.cpp',
-  dependencies: [gio, storage, ui, toolkit, localization, preview], install: true)
+  dependencies: [gio, storage, ui, toolkit, localization, image, preview], install: true)
 subdir('po')
 install_data('data/org.plainroot.FileManager.desktop',
   install_dir: get_option('datadir') / 'applications')
@@ -19,7 +20,7 @@ listing_test = executable('listing-test', 'tests/listing.cpp', 'src/files.cpp',
   build_by_default: get_option('build_tests'))
 test('Local directory listing and folder names', listing_test)
 browser_test = executable('browser-test', 'tests/browser.cpp', 'src/files.cpp',
-  dependencies: [gio, storage, ui, toolkit, localization, preview], include_directories: include_directories('src'),
+  dependencies: [gio, storage, ui, toolkit, localization, image, preview], include_directories: include_directories('src'),
   build_by_default: get_option('build_tests'))
 test('Selection, view switching and folder opening', browser_test)
 test('Command-line help', manager, args: ['--help'])

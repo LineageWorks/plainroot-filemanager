@@ -168,9 +168,6 @@ msgstr "קובץ ריק"
 msgid "Preview"
 msgstr "תצוגה מקדימה"
 
-#: src/main.cpp:237
-msgid "Information"
-msgstr "מידע"
 
 #: src/main.cpp:248
 msgid "Name"
@@ -257,3 +254,36 @@ msgstr "המיקום המקורי"
 
 msgid "Deleted on"
 msgstr "תאריך המחיקה"
+
+msgid "Close File Manager"
+msgstr "סגירת מנהל הקבצים"
+
+msgid "Find in this folder"
+msgstr "חיפוש בתיקייה זו"
+
+msgid "Clear filter"
+msgstr "ניקוי המסנן"
+
+msgid "Close preview"
+msgstr "סגירת התצוגה המקדימה"
+
+msgid "Filter"
+msgstr "סינון"
+
+msgid "No matching files."
+msgstr "אין קבצים תואמים."
+
+msgid "Toggle floating mode"
+msgstr "החלפת מצב חלון צף"
+
+#, c-format
+msgid "%zu item"
+msgid_plural "%zu items"
+msgstr[0] "פריט אחד (%zu)"
+msgstr[1] "%zu פריטים"
+
+#, c-format
+msgid "%zu selected item"
+msgid_plural "%zu selected items"
+msgstr[0] "פריט נבחר אחד (%zu)"
+msgstr[1] "%zu פריטים נבחרו"

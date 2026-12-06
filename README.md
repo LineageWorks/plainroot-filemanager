@@ -3,7 +3,7 @@
 Browse local folders, open files with their default desktop application, and
 create folders. The file manager starts in your home folder or in the directory
 passed on the command line. It lists folders first and sorts filenames in
-locale order. Hidden entries are omitted.
+locale order. Hidden entries can be shown with the visibility control.
 
 From the `plainroot-desktop-consumers` workspace, run:
 
@@ -13,7 +13,8 @@ just --set locale de run-filemanager ~/Documents
 ```
 
 For standalone builds, install Meson, Ninja, gettext, GIO, plainroot-i18n,
-plainroot-ui, plainroot-storage-client, plainroot-toolkit and its file-preview library, then run:
+plainroot-image, plainroot-ui, plainroot-storage-client, plainroot-toolkit
+and its file-preview library, then run:
 
 ```sh
 meson setup build -Dbuild_tests=true
@@ -34,6 +35,16 @@ Release to keep the selection or press Escape to cancel. Hold Ctrl while
 dragging to add entries to the existing selection.
 The preview shows a randomly sampled frame for supported local videos.
 
+The browser uses a Places sidebar on wide windows, an icon rail at medium
+width, and a Places menu in compact windows. The breadcrumbs scroll
+horizontally and keep the current folder in view when navigating. Ctrl+F
+filters the current folder by name. Clear the filter from the toolbar or
+navigate to a different folder to see its full contents.
+
+Use **Preview** to toggle the side pane in wide windows or open a sheet
+in compact windows. **More** offers a floating-mode toggle on supported
+Hyprland sessions. Install the Plainroot Art icon themes for the application
+icon and header mark.
 
 Use **Back** and **Forward** (Alt+Left and Alt+Right) to revisit folders.
 Ctrl+L edits the location. F2 renames the selected entry. **Select multiple**

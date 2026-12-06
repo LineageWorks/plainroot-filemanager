@@ -49,7 +49,7 @@ int main() {
     std::this_thread::sleep_for(std::chrono::milliseconds(2));
   }
   assert(browser->rows.size() == 1);
-  plainroot_ui_rect_v1 bounds{sizeof(bounds), 0, 0, 1000, 720};
+  plainroot_ui_rect_v1 bounds{sizeof(bounds), 0, 0, 1200, 720};
   assert(plainroot_ui_context_layout_v1(context, &bounds) == PLAINROOT_UI_RESULT_OK);
   assert(plainroot_ui_widget_accessibility_perform_action_v1(browser->hidden_button,
       PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) == PLAINROOT_UI_RESULT_OK);
@@ -282,6 +282,17 @@ int main() {
   assert(plainroot_ui_context_layout_v1(context, &bounds) == PLAINROOT_UI_RESULT_OK);
   float x = 0, y = 0;
   assert(plainroot_ui_scroll_area_get_offset_v1(browser->scroll, &x, &y) == PLAINROOT_UI_RESULT_OK && y == 100);
+  browser->resize(390, 844);
+  browser->select(browser->rows.front());
+  assert(plainroot_ui_widget_get_visible_v1(browser->preview_panel, &visible) ==
+             PLAINROOT_UI_RESULT_OK && !visible);
+  browser->apply_filter("ROW01");
+  assert(wait_until([&] { return !browser->pending && browser->rows.empty(); }));
+  browser->apply_filter("ROW10");
+  assert(wait_until([&] { return !browser->pending && browser->rows.size() == 1; }));
+  assert(browser->rows.front().entry.name == "row10");
+  browser->apply_filter("");
+  assert(wait_until([&] { return !browser->pending && browser->rows.size() == 47; }));
   for (const auto &file : scroll_files) assert(g_remove(file.c_str()) == 0);
   assert(g_rmdir(child_path) == 0);
   assert(wait_until([&] { return !browser->watch && !browser->pending && browser->rows.empty(); }));

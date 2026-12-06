@@ -169,9 +169,6 @@ msgstr "ملف فارغ"
 msgid "Preview"
 msgstr "معاينة"
 
-#: src/main.cpp:237
-msgid "Information"
-msgstr "المعلومات"
 
 #: src/main.cpp:248
 msgid "Name"
@@ -258,3 +255,44 @@ msgstr "الموقع الأصلي"
 
 msgid "Deleted on"
 msgstr "تاريخ الحذف"
+
+msgid "Close File Manager"
+msgstr "إغلاق مدير الملفات"
+
+msgid "Find in this folder"
+msgstr "البحث في هذا المجلد"
+
+msgid "Clear filter"
+msgstr "مسح عامل التصفية"
+
+msgid "Close preview"
+msgstr "إغلاق المعاينة"
+
+msgid "Filter"
+msgstr "تصفية"
+
+msgid "No matching files."
+msgstr "لا توجد ملفات مطابقة."
+
+msgid "Toggle floating mode"
+msgstr "تبديل وضع النافذة العائمة"
+
+#, c-format
+msgid "%zu item"
+msgid_plural "%zu items"
+msgstr[0] "%zu عنصر"
+msgstr[1] "%zu عنصر"
+msgstr[2] "%zu من العناصر"
+msgstr[3] "%zu عناصر"
+msgstr[4] "%zu عنصرًا"
+msgstr[5] "%zu عنصر"
+
+#, c-format
+msgid "%zu selected item"
+msgid_plural "%zu selected items"
+msgstr[0] "%zu عنصر محدد"
+msgstr[1] "%zu عنصر محدد"
+msgstr[2] "%zu من العناصر محددة"
+msgstr[3] "%zu عناصر محددة"
+msgstr[4] "%zu عنصرًا محددًا"
+msgstr[5] "%zu عنصر محدد"

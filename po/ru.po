@@ -169,9 +169,6 @@ msgstr "Пустой файл"
 msgid "Preview"
 msgstr "Предпросмотр"
 
-#: src/main.cpp:237
-msgid "Information"
-msgstr "Информация"
 
 #: src/main.cpp:248
 msgid "Name"
@@ -258,3 +255,38 @@ msgstr "Исходное расположение"
 
 msgid "Deleted on"
 msgstr "Дата удаления"
+
+msgid "Close File Manager"
+msgstr "Закрыть файловый менеджер"
+
+msgid "Find in this folder"
+msgstr "Поиск в этой папке"
+
+msgid "Clear filter"
+msgstr "Сбросить фильтр"
+
+msgid "Close preview"
+msgstr "Закрыть предпросмотр"
+
+msgid "Filter"
+msgstr "Фильтровать"
+
+msgid "No matching files."
+msgstr "Подходящих файлов нет."
+
+msgid "Toggle floating mode"
+msgstr "Переключить плавающее окно"
+
+#, c-format
+msgid "%zu item"
+msgid_plural "%zu items"
+msgstr[0] "%zu элемент"
+msgstr[1] "%zu элемента"
+msgstr[2] "%zu элементов"
+
+#, c-format
+msgid "%zu selected item"
+msgid_plural "%zu selected items"
+msgstr[0] "Выбран %zu элемент"
+msgstr[1] "Выбрано %zu элемента"
+msgstr[2] "Выбрано %zu элементов"

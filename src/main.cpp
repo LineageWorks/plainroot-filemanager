@@ -1,6 +1,7 @@
 #include "files.hpp"
 
 #include <plainroot/i18n/i18n.h>
+#include <plainroot/image/image.h>
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/toolkit/browser_navigation.hpp>
 #include <plainroot/toolkit/file_preview.h>
@@ -14,16 +15,23 @@
 #include <array>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
+#include <limits>
 #include <memory>
 #include <set>
 #include <glib-unix.h>
 #include <plainroot/storage/client.h>
 #include <string_view>
+#include <unistd.h>
 
 namespace {
 
 const char *tr(const char *message) {
   return plainroot_i18n_gettext_v1("plainroot-filemanager", message);
+}
+
+const char *tr_count(const char *singular, const char *plural, size_t count) {
+  return plainroot_i18n_ngettext_v1("plainroot-filemanager", singular, plural, count);
 }
 
 bool add(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
@@ -45,6 +53,18 @@ std::string display_size(goffset size) {
   return std::string(number) + " " + units[unit];
 }
 
+std::string hyprland_controller() {
+  const auto *instance = g_getenv("HYPRLAND_INSTANCE_SIGNATURE");
+  if (!instance || !*instance) return {};
+  const std::filesystem::path name(instance);
+  if (name != name.filename() || name == "." || name == "..") return {};
+  const auto socket = std::filesystem::path(g_get_user_runtime_dir()) / "hypr" / name / ".socket.sock";
+  std::error_code error;
+  if (!std::filesystem::is_socket(socket, error)) return {};
+  g_autofree char *program = g_find_program_in_path("hyprctl");
+  return program ? program : "";
+}
+
 struct Browser : std::enable_shared_from_this<Browser> {
   struct Row {
     Browser *browser;
@@ -55,14 +75,27 @@ struct Browser : std::enable_shared_from_this<Browser> {
   plainroot_ui_context *context = nullptr;
   plainroot_toolkit_window *window = nullptr;
   plainroot_toolkit_application *application = nullptr;
+  plainroot_toolkit_app_bar *app_bar = nullptr;
   plainroot_toolkit_file_actions *actions = nullptr;
   struct Crumb { Browser *browser; GFile *file; ~Crumb() { g_object_unref(file); } };
+  struct PlaceControl { Widget *slot; Widget *labeled; Widget *icon; };
+  Widget *padding = nullptr;
+  Widget *address = nullptr;
+  Widget *main_body = nullptr;
+  Widget *footer = nullptr;
   Widget *path = nullptr;
   Widget *path_holder = nullptr;
   Widget *sidebar = nullptr;
+  Widget *places_viewport = nullptr;
+  Widget *places_heading = nullptr;
   Widget *places_button = nullptr;
   Widget *places_menu = nullptr;
+  Widget *folder_heading = nullptr;
+  Widget *item_count = nullptr;
+  Widget *selected_count = nullptr;
   Widget *open_button = nullptr;
+  Widget *open_menu_item = nullptr;
+  Widget *new_menu_item = nullptr;
   Widget *actions_button = nullptr;
   Widget *list_button = nullptr;
   Widget *grid_button = nullptr;
@@ -74,7 +107,14 @@ struct Browser : std::enable_shared_from_this<Browser> {
   Widget *info_modified = nullptr;
   Widget *preview_heading = nullptr;
   Widget *preview_panel = nullptr;
+  Widget *preview_slot = nullptr;
+  Widget *preview_button = nullptr;
+  Widget *close_preview = nullptr;
   plainroot_toolkit_file_preview *preview = nullptr;
+  bool show_preview = true;
+  bool preview_in_sheet = false;
+  float window_width = 960;
+  float window_height = 640;
   bool grid = false;
   bool updating_view_controls = false;
   bool show_hidden = false;
@@ -86,13 +126,16 @@ struct Browser : std::enable_shared_from_this<Browser> {
   Widget *scroll = nullptr;
   Widget *listing = nullptr;
   Widget *form = nullptr;
+  Widget *form_label = nullptr;
   Widget *name = nullptr;
   Widget *up = nullptr;
+  Widget *clear_filter = nullptr;
   GFile *folder = nullptr;
   plainroot_toolkit_directory_watch *watch = nullptr;
   bool refresh_again = false;
   GCancellable *pending = nullptr;
   std::vector<Row> rows;
+  std::string filter;
 
   Widget *back{}, *forward{}, *form_submit{}, *tools_menu{}, *multi_button{}, *new_button{};
   Widget *rename_button{}, *copy_button{}, *cut_button{}, *move_button{}, *restore_button{}, *original{}, *deleted{};
@@ -103,10 +146,12 @@ struct Browser : std::enable_shared_from_this<Browser> {
   bool focus_listing_after_load = false;
   std::vector<std::unique_ptr<Crumb>> drive_places;
   std::vector<Widget *> drive_controls;
+  std::vector<PlaceControl> place_controls;
   size_t history_index = 0;
   bool multiple = false, moving = false, restoring = false;
   std::string rename_path, properties_path, activation_token, cut_payload;
-  enum class Form { Create, Rename, Location };
+  std::string hyprctl;
+  enum class Form { Create, Rename, Location, Filter };
   Form editing = Form::Create;
   plainroot_storage_client *storage{};
   guint storage_source{};
@@ -117,6 +162,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
     plainroot_toolkit_directory_watch_destroy_v1(watch);
     if (actions) plainroot_toolkit_file_actions_destroy_v1(actions);
     if (preview) plainroot_toolkit_file_preview_destroy_v1(preview);
+    if (app_bar) plainroot_toolkit_app_bar_destroy(app_bar);
     if (pending)
       g_cancellable_cancel(pending);
     g_clear_object(&pending);
@@ -126,6 +172,40 @@ struct Browser : std::enable_shared_from_this<Browser> {
   void redraw() {
     if (window)
       plainroot_toolkit_window_request_redraw(window);
+  }
+
+  void load_header_icon() const {
+    float surface[4]{};
+    plainroot_ui_context_theme_color_v5(context, PLAINROOT_UI_COLOR_SURFACE_V3, surface);
+    const bool dark = 0.2126F * surface[0] + 0.7152F * surface[1] +
+                          0.0722F * surface[2] < 0.5F;
+    const auto relative = std::filesystem::path("icons") /
+        (dark ? "Plainroot-Dark" : "Plainroot-Light") /
+        "48x48/apps/plainroot-filemanager.png";
+    const auto load = [&](const char *directory) {
+      plainroot_image *raw = nullptr;
+      const auto path = std::filesystem::path(directory) / relative;
+      if (plainroot_image_load_file_v1(path.c_str(), &raw, nullptr, 0) != PLAINROOT_IMAGE_RESULT_OK)
+        return false;
+      const std::unique_ptr<plainroot_image, decltype(&plainroot_image_destroy)> image(
+          raw, plainroot_image_destroy);
+      plainroot_image_data_v1 pixels{};
+      pixels.struct_size = sizeof(pixels);
+      if (plainroot_image_get_data_v1(image.get(), &pixels) != PLAINROOT_IMAGE_RESULT_OK)
+        return false;
+      const plainroot_toolkit_image_data_v1 data{
+          sizeof(data), pixels.width, pixels.height, pixels.row_stride,
+          pixels.rgba, pixels.byte_count};
+      plainroot_render_image_id resource{};
+      if (plainroot_toolkit_window_create_image_v1(window, &data, &resource, nullptr, 0) !=
+          PLAINROOT_TOOLKIT_RESULT_OK)
+        return false;
+      return plainroot_toolkit_app_bar_set_brand_image_v1(
+          app_bar, resource, pixels.width, pixels.height) == PLAINROOT_TOOLKIT_RESULT_OK;
+    };
+    if (load(g_get_user_data_dir())) return;
+    for (auto directories = g_get_system_data_dirs(); *directories; ++directories)
+      if (load(*directories)) return;
   }
 
   void message(const char *text) {
@@ -154,28 +234,161 @@ struct Browser : std::enable_shared_from_this<Browser> {
   }
 
   Widget *place_button(uint32_t icon, const char *label, plainroot_ui_button_activated_fn action, void *data) {
-    auto *control = plainroot_ui_button_create_v1(context, label, std::strlen(label), 0, action, data);
-    plainroot_ui_button_set_style_v1(control, PLAINROOT_UI_BUTTON_STYLE_TEXT);
-    plainroot_ui_button_set_leading_icon_v1(control, icon);
-    plainroot_ui_button_set_text_alignment_v1(control, PLAINROOT_UI_ALIGN_START);
-    return control;
+    const auto length = std::strlen(label);
+    auto *slot = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
+    auto *labeled = plainroot_ui_button_create_v1(context, label, length, 0, action, data);
+    plainroot_ui_button_set_style_v1(labeled, PLAINROOT_UI_BUTTON_STYLE_TEXT);
+    plainroot_ui_button_set_leading_icon_v1(labeled, icon);
+    plainroot_ui_button_set_text_alignment_v1(labeled, PLAINROOT_UI_ALIGN_START);
+    auto *center = plainroot_ui_alignment_create_v1(
+        context, PLAINROOT_UI_ALIGN_CENTER, PLAINROOT_UI_ALIGN_CENTER, 0);
+    auto *control = plainroot_ui_icon_button_create_v1(context, icon, label, length, 0, action, data);
+    plainroot_ui_widget_set_tooltip_v1(control, label, length);
+    add(center, control);
+    add(slot, labeled);
+    add(slot, center);
+    place_controls.push_back({slot, labeled, center});
+    update_place(place_controls.back());
+    return slot;
+  }
+
+  void update_place(const PlaceControl &place) const {
+    const bool rail = window_width < 900;
+    plainroot_ui_widget_set_visible_v1(place.labeled, !rail);
+    plainroot_ui_widget_set_visible_v1(place.icon, rail);
+  }
+
+  void update_preview_visibility() {
+    const bool wide = window_width >= 960;
+    const bool side_panel = wide && show_preview && selected && !preview_in_sheet;
+    plainroot_ui_widget_set_visible_v1(preview_slot, side_panel);
+    plainroot_ui_widget_set_visible_v1(preview_panel, side_panel ||
+        (preview_in_sheet && selected));
+    plainroot_ui_widget_set_enabled_v1(preview_button, selected != nullptr);
+    if (preview_in_sheet && (!selected || wide) && window)
+      (void)plainroot_toolkit_window_dismiss_sheet_v1(window);
+  }
+
+  void update_editor_layout() {
+    uint8_t editing = 0;
+    plainroot_ui_widget_get_visible_v1(form, &editing);
+    const bool focus_editor = window_height < 410 && editing;
+    plainroot_ui_widget_set_visible_v1(address, !focus_editor);
+    plainroot_ui_widget_set_visible_v1(main_body, !focus_editor);
+    plainroot_ui_widget_set_visible_v1(footer, !focus_editor);
+  }
+
+  void resize(float width, float height) {
+    const bool preview_changed = (window_width >= 960) != (width >= 960);
+    window_width = width;
+    window_height = height;
+    const bool compact = width < 600;
+    const bool rail = width < 900;
+    const bool compact_actions = width < 420;
+    const float vertical_inset = height < 410 ? 0.0F : 12.0F;
+    plainroot_ui_padding_set_insets_v1(padding, 12, vertical_inset, 12, vertical_inset);
+    plainroot_ui_widget_set_visible_v1(places_viewport, !compact);
+    plainroot_ui_widget_set_visible_v1(places_button, compact);
+    plainroot_ui_widget_set_visible_v1(places_heading, !rail);
+    plainroot_ui_widget_set_visible_v1(folder_heading, height >= 410);
+    plainroot_ui_widget_set_visible_v1(new_button, !compact_actions);
+    plainroot_ui_widget_set_visible_v1(open_button, !compact_actions);
+    plainroot_ui_widget_set_visible_v1(new_menu_item, compact_actions);
+    plainroot_ui_widget_set_visible_v1(open_menu_item, compact_actions);
+    plainroot_ui_scroll_area_set_viewport_width_v1(places_viewport, rail ? 64 : 184);
+    for (const auto &place : place_controls) update_place(place);
+    if (!compact) plainroot_ui_menu_set_open_v1(places_menu, 0);
+    update_editor_layout();
+    if (preview_changed && selected && !preview_in_sheet) select(*selected, true);
+    else update_preview_visibility();
+  }
+
+  void toggle_preview() {
+    if (!selected) return;
+    if (window_width >= 960) {
+      show_preview = !show_preview;
+      select(*selected, true);
+      return;
+    }
+    if (!window || preview_in_sheet ||
+        plainroot_ui_widget_remove_child_v1(preview_slot, preview_panel) != PLAINROOT_UI_RESULT_OK)
+      return;
+    preview_in_sheet = true;
+    plainroot_ui_widget_set_visible_v1(close_preview, 1);
+    select(*selected, true);
+    const plainroot_toolkit_sheet_options_v1 options{
+        sizeof(options), 1, 1, 0, 0,
+        [](void *data, plainroot_toolkit_window *, plainroot_toolkit_sheet_dismiss_reason_v1) {
+          auto &self = *static_cast<Browser *>(data);
+          self.restore_preview();
+        }, this};
+    if (plainroot_toolkit_window_show_bottom_sheet_v1(window, preview_panel, &options) !=
+        PLAINROOT_TOOLKIT_RESULT_OK)
+      restore_preview();
+  }
+
+  void restore_preview() {
+    preview_in_sheet = false;
+    plainroot_ui_widget_set_visible_v1(close_preview, 0);
+    add(preview_slot, preview_panel);
+    if (preview && window_width < 960)
+      plainroot_toolkit_file_preview_select_v1(preview, nullptr);
+    update_preview_visibility();
+  }
+
+  void toggle_floating() {
+    if (!window) return;
+    const std::string request =
+        "for _, window in pairs(hl.get_windows()) do if window.pid == " +
+        std::to_string(getpid()) + " and window.class == 'org.plainroot.FileManager' then "
+        "hl.dispatch(hl.dsp.window.float({action='toggle', window=window})); return end end";
+    g_autoptr(GError) error = nullptr;
+    g_autoptr(GSubprocess) command = g_subprocess_new(G_SUBPROCESS_FLAGS_STDOUT_SILENCE,
+        &error, hyprctl.c_str(), "eval", request.c_str(), nullptr);
+    if (!command) {
+      message(error->message);
+      return;
+    }
+    g_subprocess_wait_check_async(command, nullptr, [](GObject *object, GAsyncResult *result, gpointer data) {
+      std::unique_ptr<std::weak_ptr<Browser>> owner(static_cast<std::weak_ptr<Browser> *>(data));
+      g_autoptr(GError) error = nullptr;
+      if (!g_subprocess_wait_check_finish(G_SUBPROCESS(object), result, &error))
+        if (auto self = owner->lock()) self->message(error->message);
+    }, new std::weak_ptr<Browser>(weak_from_this()));
   }
 
   bool create() {
-    auto *padding = plainroot_ui_padding_create_v1(context, 12, 12, 12, 12, 1);
+    padding = plainroot_ui_padding_create_v1(context, 12, 12, 12, 12, 1);
     auto *page = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 8, 1);
-    auto *toolbar = plainroot_ui_wrap_create_v1(context, 12, 4, 0);
+    const auto *title = tr("File Manager");
+    plainroot_toolkit_app_bar_options_v2 header_options{};
+    header_options.struct_size = sizeof(header_options);
+    header_options.base = {sizeof(header_options.base), title,
+                           static_cast<uint32_t>(strlen(title)), nullptr, 0};
+    if (plainroot_toolkit_app_bar_create_v2(context, &header_options, &app_bar) !=
+        PLAINROOT_TOOLKIT_RESULT_OK)
+      return false;
+    const auto *close_label = tr("Close File Manager");
+    const plainroot_toolkit_app_bar_action_v2 close_action{
+        sizeof(close_action), 1, PLAINROOT_UI_ICON_CLOSE, close_label,
+        static_cast<uint32_t>(strlen(close_label)), 1,
+        [](void *data, Widget *) {
+          auto &self = *static_cast<Browser *>(data);
+          if (self.window) plainroot_toolkit_window_request_close(self.window);
+        }, this};
+    if (plainroot_toolkit_app_bar_set_actions_v2(app_bar, nullptr, &close_action, 1) !=
+        PLAINROOT_TOOLKIT_RESULT_OK)
+      return false;
+    address = plainroot_ui_adaptive_box_create_v1(
+        context, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL, 660, 4, 0);
+    plainroot_ui_widget_set_surface_color_role_v1(address, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_V3);
+    plainroot_ui_widget_set_corner_radius_v1(address, 12);
     auto *navigation = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_HORIZONTAL, 2, 0);
-    auto *view_controls = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_HORIZONTAL, 2, 0);
-    auto *commands = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_HORIZONTAL, 2, 0);
+    auto *view_controls = plainroot_ui_wrap_create_v1(context, 2, 2, 0);
     up = icon_button(PLAINROOT_UI_ICON_ARROW_UP, tr("Up"), [](void *data, Widget *) {
       auto &self = *static_cast<Browser *>(data);
       g_autoptr(GFile) parent = g_file_get_parent(self.folder);
       if (parent) self.visit(parent);
-    });
-    auto *refresh = icon_button(PLAINROOT_UI_ICON_REFRESH, tr("Refresh"), [](void *data, Widget *) {
-      auto &self = *static_cast<Browser *>(data);
-      self.refresh_folder();
     });
     new_button = icon_button(PLAINROOT_UI_ICON_CREATE_NEW_FOLDER, tr("New folder"), [](void *data, Widget *) {
       auto &self = *static_cast<Browser *>(data);
@@ -202,7 +415,11 @@ struct Browser : std::enable_shared_from_this<Browser> {
     add(places_menu, plainroot_ui_menu_item_create_v1(context, home_label, std::strlen(home_label), 0, go_home, this));
     add(places_menu, plainroot_ui_menu_item_create_v1(context, root_label, std::strlen(root_label), 0, go_root, this));
     sidebar = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
-    auto *places_heading = plainroot_ui_label_create_v1(context, tr("Places"), std::strlen(tr("Places")), PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
+    places_viewport = plainroot_ui_vertical_scroll_area_create_v1(context, 184, 0, 0);
+    plainroot_ui_widget_set_surface_color_role_v1(
+        places_viewport, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
+    auto *places_padding = plainroot_ui_padding_create_v1(context, 8, 8, 8, 8, 0);
+    places_heading = plainroot_ui_label_create_v1(context, tr("Places"), std::strlen(tr("Places")), PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
     plainroot_ui_label_set_typography_v1(places_heading, PLAINROOT_UI_LABEL_TITLE_SMALL);
     add(sidebar, places_heading);
     add(sidebar, place_button(PLAINROOT_UI_ICON_HOME, home_label, go_home, this));
@@ -248,12 +465,20 @@ struct Browser : std::enable_shared_from_this<Browser> {
       add(tools_menu, item);
       return item;
     };
+    command(tr("Refresh"), [](void *p, Widget *) { static_cast<Browser *>(p)->refresh_folder(); });
     command(tr("Edit location"), [](void *p, Widget *) { static_cast<Browser *>(p)->edit(Form::Location); });
+    new_menu_item = command(tr("New folder"),
+        [](void *p, Widget *) { static_cast<Browser *>(p)->edit(Form::Create); });
+    open_menu_item = command(tr("Open"),
+        [](void *p, Widget *) { static_cast<Browser *>(p)->open_selected(); });
     rename_button = command(tr("Rename"), [](void *p, Widget *) { static_cast<Browser *>(p)->edit(Form::Rename); });
     copy_button = command(tr("Copy"), [](void *p, Widget *) { static_cast<Browser *>(p)->copy_selection(false); });
     cut_button = command(tr("Cut"), [](void *p, Widget *) { static_cast<Browser *>(p)->cut(); });
     move_button = command(tr("Move here"), [](void *p, Widget *) { static_cast<Browser *>(p)->move_next(); });
     restore_button = command(tr("Restore"), [](void *p, Widget *) { static_cast<Browser *>(p)->restore_selected(); });
+    hyprctl = hyprland_controller();
+    if (!hyprctl.empty())
+      command(tr("Toggle floating mode"), [](void *p, Widget *) { static_cast<Browser *>(p)->toggle_floating(); });
     multi_button = toggle_icon(PLAINROOT_UI_ICON_CHECKLIST, tr("Select multiple"), false,
         [](void *p, Widget *control) {
           auto &self = *static_cast<Browser *>(p);
@@ -264,9 +489,17 @@ struct Browser : std::enable_shared_from_this<Browser> {
           self.marked.clear();
           if (self.selected) self.select(*self.selected);
         });
-    path_holder = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
-    path = plainroot_ui_wrap_create_v1(context, 2, 0, 0);
+    auto *search = icon_button(PLAINROOT_UI_ICON_SEARCH, tr("Find in this folder"),
+        [](void *data, Widget *) { static_cast<Browser *>(data)->edit(Form::Filter); });
+    clear_filter = icon_button(PLAINROOT_UI_ICON_CLOSE, tr("Clear filter"), [](void *data, Widget *) {
+      static_cast<Browser *>(data)->apply_filter("");
+    });
+    path_holder = plainroot_ui_horizontal_scroll_area_create_v1(context, 0, 1);
+    plainroot_ui_scroll_area_set_keyboard_navigation_v1(path_holder, 1);
+    path = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_HORIZONTAL, 2, 0);
     add(path_holder, path);
+    auto *location_label = tr("Location");
+    plainroot_ui_widget_set_accessible_name_v1(path_holder, location_label, strlen(location_label));
     list_button = toggle_icon(PLAINROOT_UI_ICON_VIEW_LIST, tr("List"), true,
       [](void *data, Widget *) { static_cast<Browser *>(data)->set_grid(false); });
     grid_button = toggle_icon(PLAINROOT_UI_ICON_GRID_VIEW, tr("Grid"), false,
@@ -321,28 +554,41 @@ struct Browser : std::enable_shared_from_this<Browser> {
       if (!self.moving) self.move_next(dest);
       return 1;
     });
-    actions_button = button(tr("File actions"), [](void *data, Widget *anchor) {
+    actions_button = icon_button(PLAINROOT_UI_ICON_MORE, tr("File actions"), [](void *data, Widget *anchor) {
       static_cast<Browser *>(data)->show_actions(anchor);
     });
-    open_button = button(tr("Open"), [](void *data, Widget *) { static_cast<Browser *>(data)->open_selected(); });
-    plainroot_ui_button_set_leading_icon_v1(open_button, PLAINROOT_UI_ICON_FOLDER_OPEN);
-    plainroot_ui_button_set_style_v1(open_button, PLAINROOT_UI_BUTTON_STYLE_FILLED);
+    open_button = icon_button(PLAINROOT_UI_ICON_FOLDER_OPEN, tr("Open"),
+        [](void *data, Widget *) { static_cast<Browser *>(data)->open_selected(); });
     plainroot_ui_widget_set_enabled_v1(open_button, 0);
     preview = plainroot_toolkit_file_preview_create_v1(context, tr("File preview"), tr("Loading preview…"), tr("Preview unavailable"), tr("Preview truncated"), tr("Empty file"));
     if (!preview) return false;
-    preview_panel = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 8, 0);
-    preview_heading = plainroot_ui_label_create_v1(context, tr("Preview"), std::strlen(tr("Preview")), PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
-    add(preview_panel, preview_heading);
+    preview_slot = plainroot_ui_card_create_v1(context, PLAINROOT_UI_CARD_FILLED, 0);
+    plainroot_ui_widget_set_minimum_size_v1(preview_slot, 288, 0);
+    preview_panel = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 8, 1);
+    auto *preview_header = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_HORIZONTAL, 4, 0);
+    preview_heading = plainroot_ui_label_create_v1(context, tr("Preview"), std::strlen(tr("Preview")), PLAINROOT_UI_COLOR_ON_SURFACE_V3, 1);
+    plainroot_ui_label_set_typography_v1(preview_heading, PLAINROOT_UI_LABEL_TITLE_MEDIUM);
+    close_preview = icon_button(PLAINROOT_UI_ICON_CLOSE, tr("Close preview"), [](void *data, Widget *) {
+      auto &self = *static_cast<Browser *>(data);
+      plainroot_toolkit_window_dismiss_sheet_v1(self.window);
+    });
+    plainroot_ui_widget_set_visible_v1(close_preview, 0);
+    auto *preview_scroll = plainroot_ui_vertical_scroll_area_create_v1(context, 0, 0, 1);
+    plainroot_ui_scroll_area_set_keyboard_navigation_v1(preview_scroll, 1);
+    auto *preview_details = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 8, 0);
+    add(preview_header, preview_heading);
+    add(preview_header, close_preview);
+    add(preview_panel, preview_header);
+    add(preview_panel, preview_scroll);
+    add(preview_scroll, preview_details);
     preview_content = plainroot_toolkit_file_preview_widget_v1(preview);
-    add(preview_panel, preview_content);
-    auto *info_heading = plainroot_ui_label_create_v1(context, tr("Information"), std::strlen(tr("Information")), PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
-    plainroot_ui_label_set_typography_v1(info_heading, PLAINROOT_UI_LABEL_TITLE_SMALL);
-    add(preview_panel, info_heading);
+    add(preview_details, preview_content);
     auto info_row = [&](const char *title, Widget **value) {
       auto *line = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 2, 0);
-      auto *label = plainroot_ui_label_create_v1(context, title, std::strlen(title), PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
+      auto *label = plainroot_ui_label_create_v1(context, title, std::strlen(title), PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0);
+      plainroot_ui_label_set_typography_v1(label, PLAINROOT_UI_LABEL_LABEL_MEDIUM);
       *value = plainroot_ui_label_create_v1(context, "", 0, PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
-      add(preview_panel, line);
+      add(preview_details, line);
       add(line, label);
       add(line, *value);
       return line;
@@ -353,11 +599,14 @@ struct Browser : std::enable_shared_from_this<Browser> {
     info_row(tr("Type"), &info_type);
     info_row(tr("Size"), &info_size);
     info_row(tr("Modified"), &info_modified);
-    plainroot_ui_widget_set_visible_v1(preview_panel, 0);
+    preview_button = icon_button(PLAINROOT_UI_ICON_END_PANEL, tr("Preview"),
+        [](void *data, Widget *) { static_cast<Browser *>(data)->toggle_preview(); });
     form = plainroot_ui_adaptive_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL,
                                                PLAINROOT_UI_AXIS_HORIZONTAL, 480, 8, 0);
     const char *hint = tr("Folder name");
-    name = plainroot_ui_text_field_create_v1(context, "", 0, hint, std::strlen(hint),
+    form_label = plainroot_ui_label_create_v1(
+        context, hint, strlen(hint), PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
+    name = plainroot_ui_text_field_create_v1(context, "", 0, "", 0,
                                               4096, 1, nullptr, nullptr);
     plainroot_ui_widget_set_accessible_name_v1(name, hint, std::strlen(hint));
     plainroot_ui_text_field_set_submit_callback_v1(name, create_folder, this);
@@ -368,25 +617,45 @@ struct Browser : std::enable_shared_from_this<Browser> {
       self.close_form();
       self.redraw();
     });
+    auto *form_actions = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_HORIZONTAL, 8, 0);
     status = plainroot_ui_label_create_v1(context, "", 0, PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
     scroll = plainroot_ui_vertical_scroll_area_create_v1(context, 0, 0, 1);
     plainroot_ui_widget_set_rubber_band_handler_v2(scroll, band_selected, this);
     listing = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
     close_form();
-    auto *body = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_HORIZONTAL, 12, 1);
-    auto *content = plainroot_ui_adaptive_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL, 600, 12, 1);
-    return add(padding, page) && add(page, toolbar) &&
-           add(toolbar, navigation) && add(navigation, places_button) && add(navigation, back) &&
-           add(navigation, forward) && add(navigation, up) && add(navigation, refresh) &&
-           add(toolbar, view_controls) && add(view_controls, list_button) && add(view_controls, grid_button) &&
+    main_body = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_HORIZONTAL, 12, 1);
+    auto *content = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 8, 1);
+    auto *files = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_HORIZONTAL, 12, 1);
+    folder_heading = plainroot_ui_label_create_v1(context, "", 0, PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
+    plainroot_ui_label_set_typography_v1(folder_heading, PLAINROOT_UI_LABEL_HEADLINE_SMALL);
+    footer = plainroot_ui_wrap_create_v1(context, 16, 4, 0);
+    item_count = plainroot_ui_label_create_v1(context, "", 0, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0);
+    selected_count = plainroot_ui_label_create_v1(context, "", 0, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0);
+    const bool built = add(padding, page) &&
+           add(page, plainroot_toolkit_app_bar_get_widget_v1(app_bar)) &&
+           add(page, address) && add(address, navigation) && add(navigation, places_button) &&
+           add(navigation, back) && add(navigation, forward) && add(navigation, up) &&
+           add(navigation, search) && add(navigation, tools) && add(address, path_holder) &&
+           add(page, form) && add(form, form_label) && add(form, name) &&
+           add(form, form_actions) && add(form_actions, form_submit) && add(form_actions, cancel) &&
+           add(page, status) && add(page, main_body) && add(main_body, places_viewport) &&
+           add(places_viewport, places_padding) && add(places_padding, sidebar) &&
+           add(main_body, content) &&
+           add(content, folder_heading) && add(content, view_controls) &&
+           add(view_controls, list_button) && add(view_controls, grid_button) &&
            add(view_controls, hidden_button) && add(view_controls, multi_button) &&
-           add(toolbar, commands) && add(commands, new_button) && add(commands, tools) &&
-           add(commands, actions_button) && add(commands, open_button) &&
-           add(page, path_holder) && add(page, form) && add(form, name) &&
-           add(form, form_submit) && add(form, cancel) && add(page, status) &&
-           add(page, body) && add(body, sidebar) && add(body, content) &&
-           add(content, scroll) && add(scroll, listing) && add(content, preview_panel) &&
+           add(view_controls, new_button) && add(view_controls, preview_button) &&
+           add(view_controls, open_button) && add(view_controls, actions_button) &&
+           add(view_controls, clear_filter) &&
+           add(content, files) && add(files, scroll) && add(scroll, listing) &&
+           add(files, preview_slot) && add(preview_slot, preview_panel) &&
+           add(page, footer) && add(footer, item_count) && add(footer, selected_count) &&
            plainroot_ui_context_set_root_v1(context, padding) == PLAINROOT_UI_RESULT_OK;
+    if (built) {
+      resize(window_width, window_height);
+      controls();
+    }
+    return built;
   }
 
   bool in_trash() const { return folder && g_file_has_uri_scheme(folder, "trash"); }
@@ -399,7 +668,21 @@ struct Browser : std::enable_shared_from_this<Browser> {
     plainroot_ui_widget_set_enabled_v1(restore_button, selected && in_trash() && !restoring);
     plainroot_ui_widget_set_enabled_v1(new_button, !in_trash());
     plainroot_ui_widget_set_enabled_v1(open_button, selected && !in_trash());
+    plainroot_ui_widget_set_enabled_v1(new_menu_item, !in_trash());
+    plainroot_ui_widget_set_enabled_v1(open_menu_item, selected && !in_trash());
     plainroot_ui_widget_set_enabled_v1(actions_button, !in_trash() && marked.size() <= 1);
+    plainroot_ui_widget_set_visible_v1(clear_filter, !filter.empty());
+    update_preview_visibility();
+    const auto count = rows.size();
+    const auto selected_items = marked.size();
+    g_autofree char *items = g_strdup_printf(
+        tr_count("%zu item", "%zu items", count), count);
+    g_autofree char *selection = g_strdup_printf(
+        tr_count("%zu selected item", "%zu selected items", selected_items), selected_items);
+    plainroot_ui_widget_set_text_v1(item_count, items, strlen(items));
+    plainroot_ui_widget_set_text_v1(selected_count, selection, strlen(selection));
+    plainroot_ui_widget_set_visible_v1(item_count, !pending || !rows.empty());
+    plainroot_ui_widget_set_visible_v1(selected_count, selected_items > 0);
     redraw();
   }
 
@@ -425,6 +708,10 @@ struct Browser : std::enable_shared_from_this<Browser> {
   }
 
   void update_drives(const std::set<std::string> &paths) {
+    std::erase_if(place_controls, [&](const PlaceControl &place) {
+      return std::find(drive_controls.begin(), drive_controls.end(), place.slot) !=
+             drive_controls.end();
+    });
     for (auto *widget : drive_controls) plainroot_ui_widget_destroy_subtree_v1(widget);
     drive_controls.clear();
     drive_places.clear();
@@ -453,6 +740,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
       {sizeof(keys[0]), "back", nullptr, PLAINROOT_TOOLKIT_KEY_LEFT, PLAINROOT_TOOLKIT_SHORTCUT_ALT, 0, nullptr, this},
       {sizeof(keys[0]), "forward", nullptr, PLAINROOT_TOOLKIT_KEY_RIGHT, PLAINROOT_TOOLKIT_SHORTCUT_ALT, 0, nullptr, this},
       {sizeof(keys[0]), "location", nullptr, 'l', PLAINROOT_TOOLKIT_SHORTCUT_CONTROL, 0, nullptr, this},
+      {sizeof(keys[0]), "filter", nullptr, 'f', PLAINROOT_TOOLKIT_SHORTCUT_CONTROL, 0, nullptr, this},
       {sizeof(keys[0]), "rename", nullptr, PLAINROOT_TOOLKIT_KEY_F2, 0, 0, nullptr, this},
       {sizeof(keys[0]), "copy", nullptr, 'c', PLAINROOT_TOOLKIT_SHORTCUT_CONTROL, 0, nullptr, this},
       {sizeof(keys[0]), "cut", nullptr, 'x', PLAINROOT_TOOLKIT_SHORTCUT_CONTROL, 0, nullptr, this},
@@ -464,6 +752,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
       else if (!strcmp(id, "back")) self.travel(-1);
       else if (!strcmp(id, "forward")) self.travel(1);
       else if (!strcmp(id, "location")) self.edit(Form::Location);
+      else if (!strcmp(id, "filter")) self.edit(Form::Filter);
       else if (!strcmp(id, "rename")) self.edit(Form::Rename);
       else if (!strcmp(id, "cut")) self.cut();
       else if (!strcmp(id, "copy")) self.copy_selection(false);
@@ -497,22 +786,35 @@ struct Browser : std::enable_shared_from_this<Browser> {
   }
 
   void edit(Form mode) {
-    if ((mode == Form::Rename && (!selected || marked.size() != 1)) ||
-        (mode != Form::Location && in_trash())) return;
+    if (!folder || (mode == Form::Rename && (!selected || marked.size() != 1)) ||
+        ((mode == Form::Create || mode == Form::Rename) && in_trash())) return;
     editing = mode;
-    const char *title = mode == Form::Location ? tr("Location") : mode == Form::Rename ? tr("Rename") : tr("Folder name");
-    const char *submit = mode == Form::Location ? tr("Open") : mode == Form::Rename ? tr("Rename") : tr("Create");
+    const char *title = tr("Folder name");
+    const char *submit = tr("Create");
+    const char *value = "";
     g_autofree char *location = g_file_get_parse_name(folder);
-    const char *value = mode == Form::Location ? location : mode == Form::Rename ? selected->entry.display_name.c_str() : "";
-    if (mode == Form::Rename) {
+    if (mode == Form::Location) {
+      title = tr("Location");
+      submit = tr("Open");
+      value = location;
+    } else if (mode == Form::Filter) {
+      title = tr("Find in this folder");
+      submit = tr("Filter");
+      value = filter.c_str();
+    } else if (mode == Form::Rename) {
+      title = tr("Rename");
+      submit = title;
+      value = selected->entry.display_name.c_str();
       g_autoptr(GFile) source = g_file_get_child(folder, selected->entry.name.c_str());
       g_autofree char *native = g_file_get_path(source);
       rename_path = native;
     }
     plainroot_ui_widget_set_text_v1(form_submit, submit, strlen(submit));
     plainroot_ui_widget_set_accessible_name_v1(name, title, strlen(title));
+    plainroot_ui_widget_set_text_v1(form_label, title, strlen(title));
     plainroot_ui_widget_set_text_v1(name, value, strlen(value));
     plainroot_ui_widget_set_visible_v1(form, 1);
+    update_editor_layout();
     if (window) shortcuts();
     plainroot_ui_widget_accessibility_perform_action_v1(name, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
     redraw();
@@ -602,8 +904,18 @@ struct Browser : std::enable_shared_from_this<Browser> {
 
   void close_form() {
     plainroot_ui_widget_set_visible_v1(form, 0);
+    if (main_body) update_editor_layout();
     if (window) shortcuts();
     plainroot_ui_widget_set_text_v1(name, "", 0);
+  }
+
+  void apply_filter(std::string value) {
+    close_form();
+    if (folder && value != filter) {
+      filter = std::move(value);
+      visit(folder);
+    }
+    redraw();
   }
 
   static void create_folder(void *data, Widget *) {
@@ -612,6 +924,10 @@ struct Browser : std::enable_shared_from_this<Browser> {
     uint32_t length = 0;
     plainroot_ui_text_field_get_text_v1(self.name, &text, &length);
     std::string value(text ? text : "", length);
+    if (self.editing == Form::Filter) {
+      self.apply_filter(std::move(value));
+      return;
+    }
     if (self.editing == Form::Location) {
       if (value.empty()) return;
       g_autoptr(GFile) target = g_file_parse_name(value.c_str());
@@ -670,7 +986,9 @@ struct Browser : std::enable_shared_from_this<Browser> {
   }
 
   void visit(GFile *target, bool record = true) {
-    if (record && (!folder || !g_file_equal(target, folder))) {
+    const bool changed_folder = !folder || !g_file_equal(target, folder);
+    if (changed_folder) filter.clear();
+    if (record && changed_folder) {
       if (!history.empty()) history.resize(history_index + 1);
       g_autofree char *uri = g_file_get_uri(target);
       history.emplace_back(uri);
@@ -692,23 +1010,22 @@ struct Browser : std::enable_shared_from_this<Browser> {
     start_directory_watch();
     close_form();
     selected = nullptr;
-    controls();
     plainroot_ui_scroll_area_set_offset_v1(scroll, 0, 0);
     plainroot_ui_widget_set_enabled_v1(open_button, 0);
     plainroot_ui_widget_set_enabled_v1(list_button, 0);
     plainroot_ui_widget_set_enabled_v1(grid_button, 0);
-    plainroot_ui_widget_set_visible_v1(preview_panel, 0);
     plainroot_toolkit_file_preview_select_v1(preview, nullptr);
     plainroot_ui_widget_remove_child_v1(path_holder, path);
     plainroot_ui_widget_destroy_subtree_v1(path);
     crumbs.clear();
-    path = plainroot_ui_wrap_create_v1(context, 2, 0, 0);
+    path = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_HORIZONTAL, 2, 0);
     add(path_holder, path);
     std::vector<GFile *> ancestors;
     for (GFile *part = G_FILE(g_object_ref(folder)); part;) {
       ancestors.push_back(part);
       part = g_file_get_parent(part);
     }
+    g_autoptr(GFile) home = g_file_new_for_path(g_get_home_dir());
     for (auto it = ancestors.rbegin(); it != ancestors.rend(); ++it) {
       if (it != ancestors.rbegin()) {
         auto *separator = plainroot_ui_label_create_v1(context, "/", 1, PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
@@ -718,13 +1035,18 @@ struct Browser : std::enable_shared_from_this<Browser> {
       crumb->browser = this; crumb->file = *it;
       g_autofree char *basename = g_file_get_basename(*it);
       g_autofree char *label = basename ? g_filename_display_name(basename) : nullptr;
-      const char *text = in_trash() ? tr("Trash") : label ? label : "/";
+      const char *text = in_trash() ? tr("Trash") : g_file_equal(*it, home) ? tr("Home")
+                                                                          : label ? label : "/";
+      if (g_file_equal(*it, folder))
+        plainroot_ui_widget_set_text_v1(folder_heading, text, strlen(text));
       auto *control = plainroot_ui_button_create_v1(context, text, std::strlen(text), 0,
         [](void *data, Widget *) { auto *c = static_cast<Crumb *>(data); c->browser->visit(c->file); }, crumb.get());
       plainroot_ui_button_set_style_v1(control, PLAINROOT_UI_BUTTON_STYLE_TEXT);
       add(path, control);
       crumbs.push_back(std::move(crumb));
     }
+    // Layout clamps this offset to the trailing end after measuring the new crumbs.
+    plainroot_ui_scroll_area_set_offset_v1(path_holder, std::numeric_limits<float>::max(), 0);
     g_autoptr(GFile) parent = g_file_get_parent(folder);
     plainroot_ui_widget_set_enabled_v1(up, parent != nullptr);
     plainroot_toolkit_tile_images_clear_v1(tiles);
@@ -732,6 +1054,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
     plainroot_ui_widget_remove_child_v1(scroll, listing);
     plainroot_ui_widget_destroy_subtree_v1(listing);
     rows.clear();
+    controls();
     listing = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
     add(scroll, listing);
     plainroot_ui_widget_set_visible_v1(listing, 0);
@@ -762,19 +1085,30 @@ struct Browser : std::enable_shared_from_this<Browser> {
   void load_entries() {
     g_autoptr(GTask) task = g_task_new(folder, pending, loaded,
                                         new std::weak_ptr<Browser>(weak_from_this()));
-    using Load = std::pair<bool, std::vector<std::string>>;
-    g_task_set_task_data(task, new Load(show_hidden, in_trash() ? mounts : std::vector<std::string>{}),
+    struct Load {
+      bool show_hidden;
+      std::vector<std::string> mounts;
+      std::string filter;
+    };
+    g_task_set_task_data(task, new Load{show_hidden, in_trash() ? mounts : std::vector<std::string>{}, filter},
                          [](gpointer p) { delete static_cast<Load *>(p); });
     g_task_run_in_thread(task, [](GTask *job, gpointer source, gpointer task_data, GCancellable *cancel) {
       auto entries = std::make_unique<std::vector<files::Entry>>();
       GError *error = nullptr;
       const auto &load = *static_cast<Load *>(task_data);
       bool ok = g_file_has_uri_scheme(G_FILE(source), "trash")
-          ? files::list_trash(load.second, cancel, *entries, &error)
-          : files::list_directory(G_FILE(source), cancel, *entries, &error, load.first);
+          ? files::list_trash(load.mounts, cancel, *entries, &error)
+          : files::list_directory(G_FILE(source), cancel, *entries, &error, load.show_hidden);
       if (!ok) {
         g_task_return_error(job, error);
         return;
+      }
+      if (!load.filter.empty()) {
+        g_autofree char *query = g_utf8_casefold(load.filter.c_str(), -1);
+        std::erase_if(*entries, [&](const files::Entry &entry) {
+          g_autofree char *name = g_utf8_casefold(entry.display_name.c_str(), -1);
+          return !strstr(name, query);
+        });
       }
       g_task_return_pointer(job, entries.release(), [](gpointer data) {
         delete static_cast<std::vector<files::Entry> *>(data);
@@ -893,13 +1227,14 @@ struct Browser : std::enable_shared_from_this<Browser> {
       else if (!marked.empty()) select(*std::find_if(rows.begin(), rows.end(), [&](auto &row) { return marked.contains(row.entry.name); }), true);
       else {
         plainroot_ui_widget_set_enabled_v1(open_button, 0);
-        plainroot_ui_widget_set_visible_v1(preview_panel, 0);
         plainroot_toolkit_file_preview_select_v1(preview, nullptr);
       }
     }
     plainroot_ui_scroll_area_set_offset_v1(scroll, offset_x, offset_y);
     controls();
-    message(entries.empty() ? tr("This folder is empty.") : "");
+    message(entries.empty()
+                ? (filter.empty() ? tr("This folder is empty.") : tr("No matching files."))
+                : "");
   }
 
   void set_grid(bool enabled) {
@@ -923,8 +1258,6 @@ struct Browser : std::enable_shared_from_this<Browser> {
     self.selected = &row;
     controls();
 
-    plainroot_ui_widget_set_visible_v1(self.preview_panel, 1);
-    plainroot_ui_widget_set_visible_v1(self.preview_heading, !row.entry.directory);
     plainroot_ui_widget_set_visible_v1(self.preview_content, !row.entry.directory);
     auto set_info = [](Widget *widget, const char *value) {
       plainroot_ui_widget_set_text_v1(widget, value, std::strlen(value));
@@ -944,7 +1277,8 @@ struct Browser : std::enable_shared_from_this<Browser> {
     set_info(deleted, row.entry.deletion_date.c_str());
     g_autoptr(GFile) target = in_trash() ? g_file_new_for_path(row.entry.name.c_str()) :
                                           g_file_get_child(self.folder, row.entry.name.c_str());
-    g_autofree char *native = row.entry.directory ? nullptr : g_file_get_path(target);
+    const bool preview_active = (window_width >= 960 && show_preview) || preview_in_sheet;
+    g_autofree char *native = row.entry.directory || !preview_active ? nullptr : g_file_get_path(target);
     plainroot_toolkit_file_preview_select_v1(self.preview, native);
     self.redraw();
   }
@@ -978,7 +1312,6 @@ struct Browser : std::enable_shared_from_this<Browser> {
       self.selected = nullptr;
       self.range_anchor.clear();
       for (auto &row : self.rows) plainroot_ui_selection_tile_set_selected_v1(row.control, 0);
-      plainroot_ui_widget_set_visible_v1(self.preview_panel, 0);
       plainroot_toolkit_file_preview_select_v1(self.preview, nullptr);
       self.controls();
     } else {
@@ -1011,7 +1344,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
         self.select(candidate, true);
         break;
       }
-      if (!self.selected) plainroot_ui_widget_set_visible_v1(self.preview_panel, 0);
+      if (!self.selected) plainroot_toolkit_file_preview_select_v1(self.preview, nullptr);
       self.controls();
       return;
     }
@@ -1126,6 +1459,8 @@ int main(int argc, char **argv) {
   auto browser = std::make_shared<Browser>();
   browser->context = context;
   browser->application = app;
+  if (app && context)
+    (void)plainroot_toolkit_application_follow_active_theme_v1(app, context, nullptr, 0);
 
   plainroot_toolkit_window_options_v1 window{};
   window.struct_size = sizeof(window);
@@ -1158,13 +1493,12 @@ int main(int argc, char **argv) {
           self.activation_token.clear();
         }
         plainroot_toolkit_file_preview_set_window_v1(self.preview, ready_window);
+        self.load_header_icon();
       }, browser.get());
     plainroot_toolkit_window_set_resize_callback_v1(browser->window,
       [](void *data, plainroot_toolkit_window *, const plainroot_toolkit_window_state_v1 *, const plainroot_ui_rect_v1 *bounds) {
         auto &self = *static_cast<Browser *>(data);
-        const bool wide = bounds->width >= 720;
-        plainroot_ui_widget_set_visible_v1(self.sidebar, wide);
-        plainroot_ui_widget_set_visible_v1(self.places_button, !wide);
+        self.resize(bounds->width, bounds->height);
       }, browser.get());
     const bool hidden_reveal = reveal && std::any_of(argv + 3, argv + argc,
         [](const char *name) { return name[0] == '.'; });
