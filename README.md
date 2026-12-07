@@ -54,7 +54,9 @@ current manager window. A name conflict stops the move, leaves both entries
 intact and keeps the remaining items available to retry.
 
 **Places** includes mounted drives reported by the Plainroot storage service
-and **Trash**. Select a trashed item to see its original path and deletion
+and **Trash**. It also shows local folders from the GTK bookmarks shared with
+File Chooser. Choose **More → Refresh** to pick up bookmark changes.
+Select a trashed item to see its original path and deletion
 date, then choose **More → Restore**. An existing destination is preserved.
 **Open With…** launches a file once. **Set default application…** also saves
 the selected handler for its MIME type.

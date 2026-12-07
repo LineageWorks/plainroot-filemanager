@@ -10,6 +10,8 @@
 #include <thread>
 
 int main() {
+  g_autofree char *config = g_dir_make_tmp("plainroot-manager-config-XXXXXX", nullptr);
+  assert(config && g_setenv("XDG_CONFIG_HOME", config, TRUE));
   assert(display_size(25) == "25 B");
   assert(display_size(1536) == "1.5 KiB");
   char error[512]{};
@@ -37,11 +39,24 @@ int main() {
   assert(directory);
   g_autofree char *child_path = g_build_filename(directory, "child", nullptr);
   assert(g_mkdir_with_parents(child_path, 0700) == 0);
+  g_autofree char *gtk_config = g_build_filename(config, "gtk-3.0", nullptr);
+  g_autofree char *bookmark_file = g_build_filename(gtk_config, "bookmarks", nullptr);
+  g_autofree char *child_uri = g_filename_to_uri(child_path, nullptr, nullptr);
+  assert(child_uri && g_mkdir(gtk_config, 0700) == 0);
+  const std::string bookmarks = std::string(child_uri) + " First label\n" +
+      child_uri + " Duplicate\nsftp://example.invalid/project Remote\n";
+  assert(g_file_set_contents(bookmark_file, bookmarks.c_str(), bookmarks.size(), nullptr));
   g_autofree char *hidden_path = g_build_filename(directory, ".hidden", nullptr);
   assert(g_file_set_contents(hidden_path, "example", -1, nullptr));
   auto browser = std::make_shared<Browser>();
   browser->context = context;
   assert(browser->create());
+  assert(browser->bookmark_places.size() == 1);
+  g_autoptr(GFile) bookmarked = g_file_new_for_path(child_path);
+  assert(g_file_equal(bookmarked, browser->bookmark_places.front()->target.file));
+  assert(g_remove(bookmark_file) == 0);
+  browser->load_bookmarks();
+  assert(browser->bookmark_places.empty());
   g_autoptr(GFile) root = g_file_new_for_path(directory);
   browser->visit(root);
   for (int i = 0; i < 500 && browser->rows.empty(); ++i) {
@@ -138,12 +153,12 @@ int main() {
   }
   // A mounted drive appears in Places and can be opened from the compact menu.
   browser->update_drives({child_path});
-  assert(browser->drive_controls.size() == 2);
+  assert(browser->drive_places.size() == 1);
   plainroot_ui_menu_set_open_v1(browser->places_menu, 1);
-  assert(plainroot_ui_widget_accessibility_perform_action_v1(browser->drive_controls.back(),
+  assert(plainroot_ui_widget_accessibility_perform_action_v1(browser->drive_places.front()->menu,
       PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) == PLAINROOT_UI_RESULT_OK);
   browser->update_drives({});
-  assert(browser->drive_controls.empty());
+  assert(browser->drive_places.empty());
   // Navigate history, then rename and move two files.
   browser->travel(-1);
   assert(g_file_equal(browser->folder, root));
@@ -300,4 +315,6 @@ int main() {
   plainroot_ui_context_destroy(context);
   assert(g_remove(hidden_path) == 0);
   assert(g_rmdir(directory) == 0);
+  assert(g_rmdir(gtk_config) == 0);
+  assert(g_rmdir(config) == 0);
 }

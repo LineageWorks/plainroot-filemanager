@@ -8,7 +8,7 @@ ui = dependency('plainroot-ui', version: '>= 0.47.0')
 toolkit = dependency('plainroot-toolkit', version: '>= 0.30.0')
 localization = dependency('plainroot-i18n')
 image = dependency('plainroot-image')
-preview = dependency('plainroot-toolkit-file-preview', version: '>= 0.5.0')
+preview = dependency('plainroot-toolkit-file-preview', version: '>= 0.6.0')
 manager = executable('plainroot-filemanager', 'src/main.cpp', 'src/files.cpp',
   dependencies: [gio, storage, ui, toolkit, localization, image, preview], install: true)
 subdir('po')

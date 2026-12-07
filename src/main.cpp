@@ -8,6 +8,7 @@
 #include <plainroot/toolkit/tile_images.h>
 #include <plainroot/toolkit/directory_watch.h>
 #include <plainroot/toolkit/file_actions.h>
+#include <plainroot/toolkit/file_bookmarks.h>
 #include <plainroot/ui/ui.h>
 #include <plainroot/ui/style.h>
 
@@ -79,6 +80,8 @@ struct Browser : std::enable_shared_from_this<Browser> {
   plainroot_toolkit_file_actions *actions = nullptr;
   struct Crumb { Browser *browser; GFile *file; ~Crumb() { g_object_unref(file); } };
   struct PlaceControl { Widget *slot; Widget *labeled; Widget *icon; };
+  struct DirectoryPlace { Crumb target; Widget *menu; Widget *sidebar; };
+  using DirectoryPlaces = std::vector<std::unique_ptr<DirectoryPlace>>;
   Widget *padding = nullptr;
   Widget *address = nullptr;
   Widget *main_body = nullptr;
@@ -121,7 +124,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
   plainroot_toolkit_tile_images *tiles{};
   Row *selected = nullptr;
   std::vector<std::unique_ptr<Crumb>> crumbs;
-  std::vector<std::unique_ptr<Crumb>> places;
+  DirectoryPlaces standard_places, bookmark_places, drive_places;
   Widget *status = nullptr;
   Widget *scroll = nullptr;
   Widget *listing = nullptr;
@@ -144,8 +147,6 @@ struct Browser : std::enable_shared_from_this<Browser> {
   std::set<std::string> marked, reveal_names;
   std::string range_anchor;
   bool focus_listing_after_load = false;
-  std::vector<std::unique_ptr<Crumb>> drive_places;
-  std::vector<Widget *> drive_controls;
   std::vector<PlaceControl> place_controls;
   size_t history_index = 0;
   bool multiple = false, moving = false, restoring = false;
@@ -256,6 +257,58 @@ struct Browser : std::enable_shared_from_this<Browser> {
     const bool rail = window_width < 900;
     plainroot_ui_widget_set_visible_v1(place.labeled, !rail);
     plainroot_ui_widget_set_visible_v1(place.icon, rail);
+  }
+
+  void add_directory_place(DirectoryPlaces &entries, const char *path,
+                           const char *label, uint32_t icon) {
+    auto place = std::make_unique<DirectoryPlace>();
+    place->target.browser = this;
+    place->target.file = g_file_new_for_path(path);
+    const auto go = [](void *data, Widget *) {
+      auto &target = *static_cast<Crumb *>(data);
+      target.browser->visit(target.file);
+    };
+    place->menu = plainroot_ui_menu_item_create_v1(
+        context, label, std::strlen(label), 0, go, &place->target);
+    place->sidebar = place_button(icon, label, go, &place->target);
+    add(places_menu, place->menu);
+    add(sidebar, place->sidebar);
+    entries.push_back(std::move(place));
+  }
+
+  void clear_directory_places(DirectoryPlaces &entries) {
+    std::set<Widget *> sidebar_widgets;
+    for (const auto &place : entries) sidebar_widgets.insert(place->sidebar);
+    std::erase_if(place_controls, [&](const PlaceControl &place) {
+      return sidebar_widgets.contains(place.slot);
+    });
+    for (const auto &place : entries) {
+      plainroot_ui_widget_destroy_subtree_v1(place->sidebar);
+      plainroot_ui_widget_destroy_subtree_v1(place->menu);
+    }
+    entries.clear();
+  }
+
+  void load_bookmarks() {
+    using Bookmark = std::pair<std::string, std::string>;
+    std::vector<Bookmark> bookmarks;
+    if (!plainroot_toolkit_visit_gtk_bookmarks_v1(
+        [](void *data, const char *, const char *label, const char *path) {
+          if (path) static_cast<std::vector<Bookmark> *>(data)->emplace_back(path, label);
+        }, &bookmarks))
+      return;
+    std::set<std::string> shown;
+    for (const auto &place : standard_places) {
+      g_autofree char *path = g_file_get_path(place->target.file);
+      if (path) shown.emplace(path);
+    }
+    clear_directory_places(bookmark_places);
+    for (const auto &[path, label] : bookmarks) {
+      if (!shown.insert(path).second) continue;
+      g_autofree char *basename = label.empty() ? g_filename_display_basename(path.c_str()) : nullptr;
+      add_directory_place(bookmark_places, path.c_str(),
+          basename ? basename : label.c_str(), PLAINROOT_UI_ICON_BOOKMARK);
+    }
   }
 
   void update_preview_visibility() {
@@ -401,19 +454,6 @@ struct Browser : std::enable_shared_from_this<Browser> {
     });
     places_menu = plainroot_ui_menu_create_v1(context, places_button, 0);
     plainroot_ui_menu_set_owner_v1(places_menu, padding);
-    auto go_home = [](void *data, Widget *) {
-      auto &self = *static_cast<Browser *>(data);
-      g_autoptr(GFile) target = g_file_new_for_path(g_get_home_dir());
-      self.visit(target);
-    };
-    auto go_root = [](void *data, Widget *) {
-      auto &self = *static_cast<Browser *>(data);
-      g_autoptr(GFile) target = g_file_new_for_path("/");
-      self.visit(target);
-    };
-    const char *home_label = tr("Home"), *root_label = tr("File system");
-    add(places_menu, plainroot_ui_menu_item_create_v1(context, home_label, std::strlen(home_label), 0, go_home, this));
-    add(places_menu, plainroot_ui_menu_item_create_v1(context, root_label, std::strlen(root_label), 0, go_root, this));
     sidebar = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
     places_viewport = plainroot_ui_vertical_scroll_area_create_v1(context, 184, 0, 0);
     plainroot_ui_widget_set_surface_color_role_v1(
@@ -422,8 +462,8 @@ struct Browser : std::enable_shared_from_this<Browser> {
     places_heading = plainroot_ui_label_create_v1(context, tr("Places"), std::strlen(tr("Places")), PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
     plainroot_ui_label_set_typography_v1(places_heading, PLAINROOT_UI_LABEL_TITLE_SMALL);
     add(sidebar, places_heading);
-    add(sidebar, place_button(PLAINROOT_UI_ICON_HOME, home_label, go_home, this));
-    add(sidebar, place_button(PLAINROOT_UI_ICON_HARD_DRIVE, root_label, go_root, this));
+    add_directory_place(standard_places, g_get_home_dir(), tr("Home"), PLAINROOT_UI_ICON_HOME);
+    add_directory_place(standard_places, "/", tr("File system"), PLAINROOT_UI_ICON_HARD_DRIVE);
     struct Place { GUserDirectory directory; const char *label; uint32_t icon; };
     const Place standard[] = {{G_USER_DIRECTORY_DESKTOP, tr("Desktop"), PLAINROOT_UI_ICON_DESKTOP_WINDOWS},
                               {G_USER_DIRECTORY_DOCUMENTS, tr("Documents"), PLAINROOT_UI_ICON_INSERT_DRIVE_FILE},
@@ -434,15 +474,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
     for (const auto &place : standard) {
       const char *directory = g_get_user_special_dir(place.directory);
       if (!directory || !*directory || std::strcmp(directory, g_get_home_dir()) == 0) continue;
-      auto item = std::make_unique<Crumb>();
-      item->browser = this; item->file = g_file_new_for_path(directory);
-      auto go = [](void *data, Widget *) {
-        auto *item = static_cast<Crumb *>(data);
-        item->browser->visit(item->file);
-      };
-      add(places_menu, plainroot_ui_menu_item_create_v1(context, place.label, std::strlen(place.label), 0, go, item.get()));
-      add(sidebar, place_button(place.icon, place.label, go, item.get()));
-      places.push_back(std::move(item));
+      add_directory_place(standard_places, directory, place.label, place.icon);
     }
     auto trash = [](void *data, Widget *) {
       g_autoptr(GFile) root = g_file_new_for_uri("trash:///");
@@ -451,6 +483,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
     const auto *trash_label = tr("Trash");
     add(places_menu, plainroot_ui_menu_item_create_v1(context, trash_label, strlen(trash_label), 0, trash, this));
     add(sidebar, place_button(PLAINROOT_UI_ICON_DELETE, trash_label, trash, this));
+    load_bookmarks();
     back = icon_button(PLAINROOT_UI_ICON_ARROW_BACK, tr("Back"), [](void *data, Widget *) { static_cast<Browser *>(data)->travel(-1); });
     forward = icon_button(PLAINROOT_UI_ICON_ARROW_FORWARD, tr("Forward"), [](void *data, Widget *) { static_cast<Browser *>(data)->travel(1); });
     auto *tools = icon_button(PLAINROOT_UI_ICON_MORE, tr("More"), [](void *data, Widget *) {
@@ -465,7 +498,11 @@ struct Browser : std::enable_shared_from_this<Browser> {
       add(tools_menu, item);
       return item;
     };
-    command(tr("Refresh"), [](void *p, Widget *) { static_cast<Browser *>(p)->refresh_folder(); });
+    command(tr("Refresh"), [](void *p, Widget *) {
+      auto &self = *static_cast<Browser *>(p);
+      self.load_bookmarks();
+      self.refresh_folder();
+    });
     command(tr("Edit location"), [](void *p, Widget *) { static_cast<Browser *>(p)->edit(Form::Location); });
     new_menu_item = command(tr("New folder"),
         [](void *p, Widget *) { static_cast<Browser *>(p)->edit(Form::Create); });
@@ -708,27 +745,12 @@ struct Browser : std::enable_shared_from_this<Browser> {
   }
 
   void update_drives(const std::set<std::string> &paths) {
-    std::erase_if(place_controls, [&](const PlaceControl &place) {
-      return std::find(drive_controls.begin(), drive_controls.end(), place.slot) !=
-             drive_controls.end();
-    });
-    for (auto *widget : drive_controls) plainroot_ui_widget_destroy_subtree_v1(widget);
-    drive_controls.clear();
-    drive_places.clear();
+    clear_directory_places(drive_places);
     mounts.assign(paths.begin(), paths.end());
     for (const auto &target : mounts) {
       if (target == "/") continue;
-      auto place = std::make_unique<Crumb>();
-      place->browser = this;
-      place->file = g_file_new_for_path(target.c_str());
       g_autofree char *label = g_filename_display_name(target.c_str());
-      auto go = [](void *data, Widget *) { auto &c = *static_cast<Crumb *>(data); c.browser->visit(c.file); };
-      auto *item = plainroot_ui_menu_item_create_v1(context, label, strlen(label), 0, go, place.get());
-      auto *control = place_button(PLAINROOT_UI_ICON_HARD_DRIVE, label, go, place.get());
-      add(sidebar, control);
-      add(places_menu, item);
-      drive_controls.insert(drive_controls.end(), {control, item});
-      drive_places.push_back(std::move(place));
+      add_directory_place(drive_places, target.c_str(), label, PLAINROOT_UI_ICON_HARD_DRIVE);
     }
     if (in_trash()) refresh_folder();
     redraw();
