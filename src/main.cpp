@@ -1439,6 +1439,11 @@ struct Browser : std::enable_shared_from_this<Browser> {
 } // namespace
 
 int main(int argc, char **argv) {
+  // Ignore a relative XDG config base before GLib caches the directory.
+  if (const char *config = g_getenv("XDG_CONFIG_HOME");
+      config && *config && !g_path_is_absolute(config))
+    g_unsetenv("XDG_CONFIG_HOME");
+
   const char *token = g_getenv("XDG_ACTIVATION_TOKEN");
   const std::string activation_token = token ? token : "";
   g_unsetenv("XDG_ACTIVATION_TOKEN");

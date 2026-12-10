@@ -23,6 +23,9 @@ browser_test = executable('browser-test', 'tests/browser.cpp', 'src/files.cpp',
   dependencies: [gio, storage, ui, toolkit, localization, image, preview], include_directories: include_directories('src'),
   build_by_default: get_option('build_tests'))
 test('Selection, view switching and folder opening', browser_test)
+foreach config_base : ['relative', 'absolute', 'empty', 'unset']
+  test('File Manager Places config base - ' + config_base, browser_test, args: [config_base])
+endforeach
 test('Command-line help', manager, args: ['--help'])
 
 broker = executable('plainroot-filemanager-service', 'src/service.cpp', dependencies: gio, install: true)

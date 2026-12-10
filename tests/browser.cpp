@@ -7,9 +7,67 @@
 
 #include <cassert>
 #include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <thread>
 
-int main() {
+static void test_places_config(std::string_view mode) {
+  namespace fs = std::filesystem;
+  g_autofree char *temporary = g_dir_make_tmp("plainroot-manager-places-XXXXXX", nullptr);
+  assert(temporary);
+  const fs::path root(temporary);
+  const auto home = root / "home";
+  const auto relative = root / "launch-config";
+  const auto custom = root / "custom-config";
+  for (const auto &base : {home / ".config", custom, relative}) {
+    const auto folder = home / base.filename() / "Verträge und Dokumente";
+    fs::create_directories(folder);
+    fs::create_directories(base / "gtk-3.0");
+    std::ofstream user_dirs(base / "user-dirs.dirs");
+    user_dirs << "XDG_DOCUMENTS_DIR=\"" << folder.string() << "\"\n";
+    assert(user_dirs);
+    g_autofree char *uri = g_filename_to_uri(folder.c_str(), nullptr, nullptr);
+    std::ofstream bookmarks(base / "gtk-3.0" / "bookmarks");
+    assert(uri);
+    bookmarks << uri << " Saved Documents\n";
+    assert(bookmarks);
+  }
+
+  const auto original_directory = fs::current_path();
+  fs::current_path(root);
+  assert(g_setenv("HOME", home.c_str(), TRUE));
+  const auto expected_config = mode == "absolute" ? custom : home / ".config";
+  if (mode == "unset") {
+    g_unsetenv("XDG_CONFIG_HOME");
+  } else {
+    const auto setting = mode == "relative" ? relative.filename() :
+                         mode == "absolute" ? custom : fs::path{};
+    assert(g_setenv("XDG_CONFIG_HOME", setting.c_str(), TRUE));
+  }
+  char executable[] = "plainroot-filemanager";
+  char help[] = "--help";
+  char *arguments[] = {executable, help, nullptr};
+  assert(filemanager_main(2, arguments) == 0);
+  const auto expected = home / expected_config.filename() / "Verträge und Dokumente";
+  assert(expected_config == fs::path(g_get_user_config_dir()));
+  const char *documents = g_get_user_special_dir(G_USER_DIRECTORY_DOCUMENTS);
+  assert(documents && expected == fs::path(documents));
+  std::vector<std::string> bookmarks;
+  assert(plainroot_toolkit_visit_gtk_bookmarks_v1(
+      [](void *data, const char *, const char *, const char *native_path) {
+        assert(native_path);
+        static_cast<std::vector<std::string> *>(data)->emplace_back(native_path);
+      }, &bookmarks));
+  assert(bookmarks == std::vector<std::string>{expected.string()});
+  fs::current_path(original_directory);
+  fs::remove_all(root);
+}
+
+int main(int argc, char **argv) {
+  if (argc == 2) {
+    test_places_config(argv[1]);
+    return 0;
+  }
   g_autofree char *config = g_dir_make_tmp("plainroot-manager-config-XXXXXX", nullptr);
   assert(config && g_setenv("XDG_CONFIG_HOME", config, TRUE));
   assert(display_size(25) == "25 B");
