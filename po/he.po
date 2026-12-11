@@ -287,3 +287,27 @@ msgid "%zu selected item"
 msgid_plural "%zu selected items"
 msgstr[0] "פריט נבחר אחד (%zu)"
 msgstr[1] "%zu פריטים נבחרו"
+
+msgid "New from template"
+msgstr "חדש מתבנית"
+
+msgid "Template"
+msgstr "תבנית"
+
+msgid "File name"
+msgstr "שם הקובץ"
+
+msgid "No file templates are available."
+msgstr "אין תבניות קבצים זמינות."
+
+msgid "Enter a single file name."
+msgstr "יש להזין שם אחד לקובץ."
+
+msgid "The template is no longer available."
+msgstr "התבנית אינה זמינה עוד."
+
+msgid "A file with that name already exists."
+msgstr "כבר קיים קובץ בשם הזה."
+
+msgid "Could not create the file from the template."
+msgstr "לא ניתן ליצור את הקובץ מהתבנית."

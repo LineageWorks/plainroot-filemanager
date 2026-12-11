@@ -311,3 +311,27 @@ msgstr ""
 #: src/main.cpp:1527
 msgid "Could not start the file manager."
 msgstr ""
+
+msgid "New from template"
+msgstr ""
+
+msgid "Template"
+msgstr ""
+
+msgid "File name"
+msgstr ""
+
+msgid "No file templates are available."
+msgstr ""
+
+msgid "Enter a single file name."
+msgstr ""
+
+msgid "The template is no longer available."
+msgstr ""
+
+msgid "A file with that name already exists."
+msgstr ""
+
+msgid "Could not create the file from the template."
+msgstr ""

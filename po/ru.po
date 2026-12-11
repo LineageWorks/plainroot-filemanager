@@ -290,3 +290,27 @@ msgid_plural "%zu selected items"
 msgstr[0] "Выбран %zu элемент"
 msgstr[1] "Выбрано %zu элемента"
 msgstr[2] "Выбрано %zu элементов"
+
+msgid "New from template"
+msgstr "Создать из шаблона"
+
+msgid "Template"
+msgstr "Шаблон"
+
+msgid "File name"
+msgstr "Имя файла"
+
+msgid "No file templates are available."
+msgstr "Нет доступных шаблонов файлов."
+
+msgid "Enter a single file name."
+msgstr "Введите одно имя файла."
+
+msgid "The template is no longer available."
+msgstr "Шаблон больше недоступен."
+
+msgid "A file with that name already exists."
+msgstr "Файл с таким именем уже существует."
+
+msgid "Could not create the file from the template."
+msgstr "Не удалось создать файл из шаблона."

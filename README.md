@@ -1,8 +1,8 @@
 # Plainroot File Manager
 
 Browse local folders, open files with their default desktop application, and
-create folders. The file manager starts in your home folder or in the directory
-passed on the command line. It lists folders first and sorts filenames in
+create folders and files from templates. The file manager starts in your home
+folder or in the directory passed on the command line. It lists folders first and sorts filenames in
 locale order. Hidden entries can be shown with the visibility control.
 
 From the `plainroot-desktop-consumers` workspace, run:
@@ -12,7 +12,7 @@ just build-filemanager
 just --set locale de run-filemanager ~/Documents
 ```
 
-For standalone builds, install Meson, Ninja, gettext, GIO, plainroot-i18n,
+For standalone builds, install Meson, Ninja, gettext, GIO, plainroot-core, plainroot-i18n,
 plainroot-image, plainroot-ui, plainroot-storage-client, plainroot-toolkit
 and its file-preview library, then run:
 
@@ -25,6 +25,12 @@ meson test -C build
 Click a file to select it, double-click to open it, or right-click to select
 it and open its actions. The Menu key and Shift+F10 open actions for the
 focused file.
+
+Choose **More → New from template** in a local folder. Select a template,
+enter the new file name, and choose **Create**. The list reads visible,
+readable regular files directly inside your configured XDG Templates
+directory. File Manager preserves existing destination files and copies the
+template bytes without running them.
 
 Arrow keys move through the list or grid. Enter opens the focused entry and
 Backspace returns to the previous folder. In a multiple-selection view,

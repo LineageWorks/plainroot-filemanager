@@ -367,6 +367,20 @@ int main(int argc, char **argv) {
   browser->apply_filter("");
   assert(wait_until([&] { return !browser->pending && browser->rows.size() == 47; }));
   for (const auto &file : scroll_files) assert(g_remove(file.c_str()) == 0);
+  struct stat template_status{};
+  assert(stat(hidden_path, &template_status) == 0);
+  browser->show_templates({{hidden_path, "Suggested.txt", "", static_cast<guint32>(template_status.st_dev),
+                            template_status.st_ino}});
+  const std::string name = "Custom שלום.txt";
+  assert(plainroot_ui_widget_set_text_v1(browser->name, name.c_str(), name.size()) == PLAINROOT_UI_RESULT_OK);
+  assert(plainroot_ui_context_layout_v1(context, &bounds) == PLAINROOT_UI_RESULT_OK);
+  assert(plainroot_ui_widget_accessibility_perform_action_v1(browser->form_submit,
+      PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) == PLAINROOT_UI_RESULT_OK);
+  const auto templated = std::filesystem::path(child_path) / name;
+  assert(wait_until([&] { return !browser->template_task && std::filesystem::exists(templated); }));
+  g_autofree char *copied = nullptr;
+  assert(g_file_get_contents(templated.c_str(), &copied, nullptr, nullptr) && !strcmp(copied, "example"));
+  assert(g_remove(templated.c_str()) == 0);
   assert(g_rmdir(child_path) == 0);
   assert(wait_until([&] { return !browser->watch && !browser->pending && browser->rows.empty(); }));
   browser.reset();

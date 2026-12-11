@@ -296,3 +296,27 @@ msgstr[2] "%zu من العناصر محددة"
 msgstr[3] "%zu عناصر محددة"
 msgstr[4] "%zu عنصرًا محددًا"
 msgstr[5] "%zu عنصر محدد"
+
+msgid "New from template"
+msgstr "جديد من قالب"
+
+msgid "Template"
+msgstr "القالب"
+
+msgid "File name"
+msgstr "اسم الملف"
+
+msgid "No file templates are available."
+msgstr "لا توجد قوالب ملفات متاحة."
+
+msgid "Enter a single file name."
+msgstr "أدخل اسم ملف واحدًا."
+
+msgid "The template is no longer available."
+msgstr "لم يعد القالب متاحًا."
+
+msgid "A file with that name already exists."
+msgstr "يوجد بالفعل ملف بهذا الاسم."
+
+msgid "Could not create the file from the template."
+msgstr "تعذّر إنشاء الملف من القالب."

@@ -287,3 +287,27 @@ msgid "%zu selected item"
 msgid_plural "%zu selected items"
 msgstr[0] "%zu ausgewählter Eintrag"
 msgstr[1] "%zu ausgewählte Einträge"
+
+msgid "New from template"
+msgstr "Neu aus Vorlage"
+
+msgid "Template"
+msgstr "Vorlage"
+
+msgid "File name"
+msgstr "Dateiname"
+
+msgid "No file templates are available."
+msgstr "Es sind keine Dateivorlagen verfügbar."
+
+msgid "Enter a single file name."
+msgstr "Geben Sie einen einzelnen Dateinamen ein."
+
+msgid "The template is no longer available."
+msgstr "Die Vorlage ist nicht mehr verfügbar."
+
+msgid "A file with that name already exists."
+msgstr "Eine Datei mit diesem Namen ist bereits vorhanden."
+
+msgid "Could not create the file from the template."
+msgstr "Die Datei konnte nicht aus der Vorlage erstellt werden."

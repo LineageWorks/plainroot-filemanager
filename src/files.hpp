@@ -30,4 +30,13 @@ bool list_trash(const std::vector<std::string> &mounts, GCancellable *cancel,
 bool restore(const Entry &entry, GError **error);
 bool valid_folder_name(const std::string &name);
 
+struct FileTemplate {
+  std::string path, label, sort_key;
+  guint32 device;
+  guint64 inode;
+};
+enum class TemplateCopy { Created, Unavailable, Exists, Failed };
+std::vector<FileTemplate> list_templates(GCancellable *cancel);
+TemplateCopy copy_template(const FileTemplate &source, GFile *target, GCancellable *cancel);
+
 } // namespace files

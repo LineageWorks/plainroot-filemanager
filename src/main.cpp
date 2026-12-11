@@ -99,6 +99,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
   Widget *open_button = nullptr;
   Widget *open_menu_item = nullptr;
   Widget *new_menu_item = nullptr;
+  Widget *template_menu_item = nullptr;
   Widget *actions_button = nullptr;
   Widget *list_button = nullptr;
   Widget *grid_button = nullptr;
@@ -131,12 +132,15 @@ struct Browser : std::enable_shared_from_this<Browser> {
   Widget *form = nullptr;
   Widget *form_label = nullptr;
   Widget *name = nullptr;
+  Widget *template_slot = nullptr, *template_choice = nullptr;
   Widget *up = nullptr;
   Widget *clear_filter = nullptr;
   GFile *folder = nullptr;
   plainroot_toolkit_directory_watch *watch = nullptr;
   bool refresh_again = false;
   GCancellable *pending = nullptr;
+  GCancellable *template_task = nullptr;
+  std::vector<files::FileTemplate> file_templates;
   std::vector<Row> rows;
   std::string filter;
 
@@ -152,7 +156,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
   bool multiple = false, moving = false, restoring = false;
   std::string rename_path, properties_path, activation_token, cut_payload;
   std::string hyprctl;
-  enum class Form { Create, Rename, Location, Filter };
+  enum class Form { Create, Rename, Location, Filter, Template };
   Form editing = Form::Create;
   plainroot_storage_client *storage{};
   guint storage_source{};
@@ -167,6 +171,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
     if (pending)
       g_cancellable_cancel(pending);
     g_clear_object(&pending);
+    cancel_template_task();
     g_clear_object(&folder);
   }
 
@@ -506,6 +511,8 @@ struct Browser : std::enable_shared_from_this<Browser> {
     command(tr("Edit location"), [](void *p, Widget *) { static_cast<Browser *>(p)->edit(Form::Location); });
     new_menu_item = command(tr("New folder"),
         [](void *p, Widget *) { static_cast<Browser *>(p)->edit(Form::Create); });
+    template_menu_item = command(tr("New from template"),
+        [](void *p, Widget *) { static_cast<Browser *>(p)->open_templates(); });
     open_menu_item = command(tr("Open"),
         [](void *p, Widget *) { static_cast<Browser *>(p)->open_selected(); });
     rename_button = command(tr("Rename"), [](void *p, Widget *) { static_cast<Browser *>(p)->edit(Form::Rename); });
@@ -643,6 +650,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
     const char *hint = tr("Folder name");
     form_label = plainroot_ui_label_create_v1(
         context, hint, strlen(hint), PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
+    template_slot = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
     name = plainroot_ui_text_field_create_v1(context, "", 0, "", 0,
                                               4096, 1, nullptr, nullptr);
     plainroot_ui_widget_set_accessible_name_v1(name, hint, std::strlen(hint));
@@ -673,7 +681,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
            add(page, address) && add(address, navigation) && add(navigation, places_button) &&
            add(navigation, back) && add(navigation, forward) && add(navigation, up) &&
            add(navigation, search) && add(navigation, tools) && add(address, path_holder) &&
-           add(page, form) && add(form, form_label) && add(form, name) &&
+           add(page, form) && add(form, template_slot) && add(form, form_label) && add(form, name) &&
            add(form, form_actions) && add(form_actions, form_submit) && add(form_actions, cancel) &&
            add(page, status) && add(page, main_body) && add(main_body, places_viewport) &&
            add(places_viewport, places_padding) && add(places_padding, sidebar) &&
@@ -706,6 +714,7 @@ struct Browser : std::enable_shared_from_this<Browser> {
     plainroot_ui_widget_set_enabled_v1(new_button, !in_trash());
     plainroot_ui_widget_set_enabled_v1(open_button, selected && !in_trash());
     plainroot_ui_widget_set_enabled_v1(new_menu_item, !in_trash());
+    plainroot_ui_widget_set_enabled_v1(template_menu_item, folder && g_file_is_native(folder));
     plainroot_ui_widget_set_enabled_v1(open_menu_item, selected && !in_trash());
     plainroot_ui_widget_set_enabled_v1(actions_button, !in_trash() && marked.size() <= 1);
     plainroot_ui_widget_set_visible_v1(clear_filter, !filter.empty());
@@ -810,6 +819,10 @@ struct Browser : std::enable_shared_from_this<Browser> {
   void edit(Form mode) {
     if (!folder || (mode == Form::Rename && (!selected || marked.size() != 1)) ||
         ((mode == Form::Create || mode == Form::Rename) && in_trash())) return;
+    cancel_template_task();
+    if (template_choice) plainroot_ui_dropdown_set_open_v1(template_choice, 0);
+    plainroot_ui_widget_set_visible_v1(template_slot, mode == Form::Template);
+    plainroot_ui_widget_set_enabled_v1(form_submit, 1);
     editing = mode;
     const char *title = tr("Folder name");
     const char *submit = tr("Create");
@@ -823,6 +836,9 @@ struct Browser : std::enable_shared_from_this<Browser> {
       title = tr("Find in this folder");
       submit = tr("Filter");
       value = filter.c_str();
+    } else if (mode == Form::Template) {
+      title = tr("File name");
+      value = file_templates.front().label.c_str();
     } else if (mode == Form::Rename) {
       title = tr("Rename");
       submit = title;
@@ -838,7 +854,8 @@ struct Browser : std::enable_shared_from_this<Browser> {
     plainroot_ui_widget_set_visible_v1(form, 1);
     update_editor_layout();
     if (window) shortcuts();
-    plainroot_ui_widget_accessibility_perform_action_v1(name, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+    plainroot_ui_widget_accessibility_perform_action_v1(
+        mode == Form::Template ? template_choice : name, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
     redraw();
   }
 
@@ -925,10 +942,119 @@ struct Browser : std::enable_shared_from_this<Browser> {
   }
 
   void close_form() {
+    cancel_template_task();
+    if (template_choice) plainroot_ui_dropdown_set_open_v1(template_choice, 0);
     plainroot_ui_widget_set_visible_v1(form, 0);
     if (main_body) update_editor_layout();
     if (window) shortcuts();
     plainroot_ui_widget_set_text_v1(name, "", 0);
+  }
+
+  void cancel_template_task() {
+    if (template_task) g_cancellable_cancel(template_task);
+    g_clear_object(&template_task);
+  }
+
+  const files::FileTemplate *selected_template() const {
+    int32_t value = 0;
+    uint32_t set = 0;
+    if (plainroot_ui_dropdown_get_value_v1(template_choice, &value, &set) != PLAINROOT_UI_RESULT_OK ||
+        !set || value < 0 || static_cast<size_t>(value) >= file_templates.size()) return nullptr;
+    return &file_templates[value];
+  }
+
+  void open_templates() {
+    if (!folder || !g_file_is_native(folder)) return;
+    close_form();
+    template_task = g_cancellable_new();
+    g_autoptr(GTask) task = g_task_new(nullptr, template_task, [](GObject *, GAsyncResult *result, gpointer data) {
+      std::unique_ptr<std::weak_ptr<Browser>> weak(static_cast<std::weak_ptr<Browser> *>(data));
+      auto self = weak->lock();
+      auto *task = G_TASK(result);
+      if (!self || self->template_task != g_task_get_cancellable(task)) return;
+      g_clear_object(&self->template_task);
+      std::unique_ptr<std::vector<files::FileTemplate>> found(
+          static_cast<std::vector<files::FileTemplate> *>(g_task_propagate_pointer(task, nullptr)));
+      if (!found || found->empty()) {
+        self->message(tr("No file templates are available."));
+        return;
+      }
+      self->show_templates(std::move(*found));
+    }, new std::weak_ptr<Browser>(weak_from_this()));
+    g_task_run_in_thread(task, [](GTask *task, gpointer, gpointer, GCancellable *cancel) {
+      g_task_return_pointer(task, new std::vector<files::FileTemplate>(files::list_templates(cancel)),
+          [](gpointer list) { delete static_cast<std::vector<files::FileTemplate> *>(list); });
+    });
+  }
+
+  void show_templates(std::vector<files::FileTemplate> found) {
+    if (template_choice) {
+      plainroot_ui_widget_remove_child_v1(template_slot, template_choice);
+      plainroot_ui_widget_destroy_subtree_v1(template_choice);
+    }
+    file_templates = std::move(found);
+    const auto *label = tr("Template");
+    template_choice = plainroot_ui_dropdown_create_v1(context, label, strlen(label), 1,
+        [](void *data, Widget *) {
+          auto &self = *static_cast<Browser *>(data);
+          if (const auto *source = self.selected_template())
+            plainroot_ui_widget_set_text_v1(self.name, source->label.c_str(), source->label.size());
+        }, this);
+    plainroot_ui_widget_set_accessible_name_v1(template_choice, label, strlen(label));
+    add(template_slot, template_choice);
+    for (size_t index = 0; index < file_templates.size(); ++index) {
+      const auto &option = file_templates[index].label;
+      add(template_choice, plainroot_ui_list_box_option_create_v1(
+          context, option.c_str(), option.size(), static_cast<int32_t>(index), 0));
+    }
+    plainroot_ui_dropdown_set_value_v1(template_choice, 0);
+    message("");
+    edit(Form::Template);
+  }
+
+  void create_from_template(const std::string &value) {
+    if (template_task) return;
+    if (!files::valid_folder_name(value)) {
+      message(tr("Enter a single file name."));
+      return;
+    }
+    const auto *source = selected_template();
+    if (!source) return;
+    g_autoptr(GFile) target = g_file_get_child_for_display_name(folder, value.c_str(), nullptr);
+    if (!target) {
+      message(tr("Enter a single file name."));
+      return;
+    }
+    plainroot_ui_widget_set_enabled_v1(form_submit, 0);
+    redraw();
+    template_task = g_cancellable_new();
+    g_autoptr(GTask) task = g_task_new(target, template_task, [](GObject *target, GAsyncResult *result, gpointer data) {
+      std::unique_ptr<std::weak_ptr<Browser>> weak(static_cast<std::weak_ptr<Browser> *>(data));
+      auto self = weak->lock();
+      auto *task = G_TASK(result);
+      if (!self || self->template_task != g_task_get_cancellable(task)) return;
+      g_clear_object(&self->template_task);
+      switch (static_cast<files::TemplateCopy>(g_task_propagate_int(task, nullptr))) {
+        case files::TemplateCopy::Created: {
+          self->close_form();
+          g_autofree char *name = g_file_get_basename(G_FILE(target));
+          self->reveal_names = {name};
+          self->refresh_folder();
+          return;
+        }
+        case files::TemplateCopy::Unavailable: self->message(tr("The template is no longer available.")); break;
+        case files::TemplateCopy::Exists: self->message(tr("A file with that name already exists.")); break;
+        default: self->message(tr("Could not create the file from the template.")); break;
+      }
+      plainroot_ui_widget_set_enabled_v1(self->form_submit, 1);
+      self->redraw();
+    }, new std::weak_ptr<Browser>(weak_from_this()));
+    g_task_set_task_data(task, new files::FileTemplate(*source),
+        [](gpointer item) { delete static_cast<files::FileTemplate *>(item); });
+    g_task_run_in_thread(task, [](GTask *task, gpointer file, gpointer source, GCancellable *cancel) {
+      const auto result = files::copy_template(*static_cast<const files::FileTemplate *>(source), G_FILE(file), cancel);
+      g_task_return_int(task, static_cast<int>(result));
+    });
   }
 
   void apply_filter(std::string value) {
@@ -946,6 +1072,10 @@ struct Browser : std::enable_shared_from_this<Browser> {
     uint32_t length = 0;
     plainroot_ui_text_field_get_text_v1(self.name, &text, &length);
     std::string value(text ? text : "", length);
+    if (self.editing == Form::Template) {
+      self.create_from_template(value);
+      return;
+    }
     if (self.editing == Form::Filter) {
       self.apply_filter(std::move(value));
       return;

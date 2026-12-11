@@ -1,6 +1,9 @@
 #include "files.hpp"
 
+#include <plainroot/core/filesystem_atomic_writer.hpp>
+
 #include <algorithm>
+#include <array>
 #include <filesystem>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -131,6 +134,74 @@ bool restore(const Entry &entry, GError **error) {
 bool valid_folder_name(const std::string &name) {
   return !name.empty() && name != "." && name != ".." &&
          name.find('/') == std::string::npos && name.find('\0') == std::string::npos;
+}
+
+std::vector<FileTemplate> list_templates(GCancellable *cancel) {
+  const auto *configured = g_get_user_special_dir(G_USER_DIRECTORY_TEMPLATES);
+  if (!configured || !g_path_is_absolute(configured)) return {};
+  std::error_code error;
+  const auto directory = fs::canonical(configured, error);
+  if (error) return {};
+  const auto home = fs::canonical(g_get_home_dir(), error);
+  if (error || directory == home) return {};
+
+  g_autoptr(GFile) folder = g_file_new_for_path(directory.c_str());
+  g_autoptr(GFileEnumerator) children = g_file_enumerate_children(folder,
+      "standard::name,standard::display-name,standard::type,standard::is-hidden,access::can-read,unix::device,unix::inode",
+      G_FILE_QUERY_INFO_NOFOLLOW_SYMLINKS, cancel, nullptr);
+  if (!children) return {};
+  std::vector<FileTemplate> templates;
+  for (;;) {
+    GFileInfo *info = nullptr;
+    if (!g_file_enumerator_iterate(children, &info, nullptr, cancel, nullptr)) return {};
+    if (!info) break;
+    if (g_file_info_get_file_type(info) != G_FILE_TYPE_REGULAR || g_file_info_get_is_hidden(info) ||
+        !g_file_info_get_attribute_boolean(info, G_FILE_ATTRIBUTE_ACCESS_CAN_READ)) continue;
+    const auto *name = g_file_info_get_name(info);
+    const auto *label = g_file_info_get_display_name(info);
+    if (!name || !label || !valid_folder_name(name)) continue;
+    g_autofree char *key = g_utf8_collate_key_for_filename(label, -1);
+    templates.push_back({(directory / name).string(), label, key,
+        g_file_info_get_attribute_uint32(info, G_FILE_ATTRIBUTE_UNIX_DEVICE),
+        g_file_info_get_attribute_uint64(info, G_FILE_ATTRIBUTE_UNIX_INODE)});
+  }
+  std::ranges::sort(templates, [](const FileTemplate &left, const FileTemplate &right) {
+    return left.sort_key == right.sort_key ? left.path < right.path : left.sort_key < right.sort_key;
+  });
+  return templates;
+}
+
+TemplateCopy copy_template(const FileTemplate &source, GFile *target, GCancellable *cancel) {
+  g_autofree char *path = g_file_get_path(target);
+  if (!path || g_cancellable_is_cancelled(cancel)) return TemplateCopy::Failed;
+  const struct FileDescriptor {
+    int fd;
+    ~FileDescriptor() { if (fd >= 0) close(fd); }
+  } input{open(source.path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)};
+  struct stat status{};
+  if (input.fd < 0 || fstat(input.fd, &status) != 0 || !S_ISREG(status.st_mode) ||
+      status.st_dev != source.device || status.st_ino != source.inode) return TemplateCopy::Unavailable;
+
+  namespace core = plainroot::core::filesystem;
+  core::AtomicWriter writer;
+  core::WriteOptions options;
+  options.flags = PLAINROOT_CORE_FS_WRITE_NO_REPLACE;
+  auto result = writer.open(path, options);
+  if (result == PLAINROOT_CORE_FS_ALREADY_EXISTS) return TemplateCopy::Exists;
+  if (result != PLAINROOT_CORE_FS_OK) return TemplateCopy::Failed;
+  std::array<std::byte, 65536> buffer;
+  while (!g_cancellable_is_cancelled(cancel)) {
+    const auto bytes = read(input.fd, buffer.data(), buffer.size());
+    if (bytes < 0 && errno == EINTR) continue;
+    if (bytes < 0) return TemplateCopy::Failed;
+    if (bytes == 0) break;
+    if (writer.write(std::span(buffer).first(static_cast<size_t>(bytes))) != PLAINROOT_CORE_FS_OK)
+      return TemplateCopy::Failed;
+  }
+  if (g_cancellable_is_cancelled(cancel)) return TemplateCopy::Failed;
+  result = writer.commit();
+  if (result == PLAINROOT_CORE_FS_ALREADY_EXISTS) return TemplateCopy::Exists;
+  return result == PLAINROOT_CORE_FS_OK ? TemplateCopy::Created : TemplateCopy::Failed;
 }
 
 } // namespace files
