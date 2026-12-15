@@ -1,0 +1,289 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: plainroot-filemanager 0.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-04 16:45+0200\n"
+"PO-Revision-Date: 2026-12-09 11:26+0200\n"
+"Last-Translator: PlainrootDE contributors\n"
+"Language-Team: Italian\n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/main.cpp:116
+msgid "Up"
+msgstr "Su"
+
+#: src/main.cpp:121
+msgid "Refresh"
+msgstr "Aggiorna"
+
+#: src/main.cpp:125
+msgid "New folder"
+msgstr "Nuova cartella"
+
+#: src/main.cpp:131 src/main.cpp:152
+msgid "Places"
+msgstr "Percorsi"
+
+#: src/main.cpp:148
+msgid "Home"
+msgstr "Home"
+
+#: src/main.cpp:148
+msgid "File system"
+msgstr "File system"
+
+#: src/main.cpp:158
+msgid "Desktop"
+msgstr "Desktop"
+
+#: src/main.cpp:159
+msgid "Documents"
+msgstr "Documenti"
+
+#: src/main.cpp:160
+msgid "Downloads"
+msgstr "Download"
+
+#: src/main.cpp:161
+msgid "Music"
+msgstr "Musica"
+
+#: src/main.cpp:162
+msgid "Pictures"
+msgstr "Immagini"
+
+#: src/main.cpp:163
+msgid "Videos"
+msgstr "Video"
+
+#: src/main.cpp:182
+msgid "List"
+msgstr "Elenco"
+
+#: src/main.cpp:184
+msgid "Grid"
+msgstr "Griglia"
+
+#: src/main.cpp:187
+msgid "Show hidden"
+msgstr "Mostra file nascosti"
+
+#: src/main.cpp:197 src/main.cpp:228
+msgid "Open"
+msgstr "Apri"
+
+#: src/main.cpp:198
+msgid "Open With…"
+msgstr "Apri con…"
+
+#: src/main.cpp:199
+msgid "Copy"
+msgstr "Copia"
+
+#: src/main.cpp:200
+msgid "Paste"
+msgstr "Incolla"
+
+#: src/main.cpp:201
+msgid "Delete"
+msgstr "Elimina"
+
+#: src/main.cpp:202
+msgid "Properties"
+msgstr "Proprietà"
+
+#: src/main.cpp:203
+msgid "No applications available"
+msgstr "Nessuna applicazione disponibile"
+
+#: src/main.cpp:204
+msgid "No files to paste"
+msgstr "Nessun file da incollare"
+
+#: src/main.cpp:205 src/main.cpp:249
+msgid "Type"
+msgstr "Tipo"
+
+#: src/main.cpp:206 src/main.cpp:250
+msgid "Size"
+msgstr "Dimensione"
+
+#: src/main.cpp:207 src/main.cpp:251
+msgid "Modified"
+msgstr "Modificato"
+
+#: src/main.cpp:208
+msgid "Location"
+msgstr "Posizione"
+
+#: src/main.cpp:209
+msgid "Close"
+msgstr "Chiudi"
+
+#: src/main.cpp:210
+msgid "Owner"
+msgstr "Proprietario"
+
+#: src/main.cpp:211
+msgid "Permissions"
+msgstr "Permessi"
+
+#: src/main.cpp:212
+msgid "Trash is unavailable here. Permanently delete this item?"
+msgstr "Il cestino non è disponibile qui. Eliminare definitivamente questo elemento?"
+
+#: src/main.cpp:213 src/main.cpp:262
+msgid "Cancel"
+msgstr "Annulla"
+
+#: src/main.cpp:225
+msgid "File actions"
+msgstr "Azioni file"
+
+#: src/main.cpp:230
+msgid "File preview"
+msgstr "Anteprima file"
+
+#: src/main.cpp:230
+msgid "Loading preview…"
+msgstr "Caricamento dell'anteprima…"
+
+#: src/main.cpp:230
+msgid "Preview unavailable"
+msgstr "Anteprima non disponibile"
+
+#: src/main.cpp:230
+msgid "Preview truncated"
+msgstr "Anteprima troncata"
+
+#: src/main.cpp:230
+msgid "Empty file"
+msgstr "File vuoto"
+
+#: src/main.cpp:233
+msgid "Preview"
+msgstr "Anteprima"
+
+
+#: src/main.cpp:248
+msgid "Name"
+msgstr "Nome"
+
+#: src/main.cpp:255
+msgid "Folder name"
+msgstr "Nome della cartella"
+
+#: src/main.cpp:260
+msgid "Create"
+msgstr "Crea"
+
+#: src/main.cpp:295
+msgid "Enter a single folder name."
+msgstr "Inserisci il nome di una sola cartella."
+
+#: src/main.cpp:366
+msgid "Loading folder…"
+msgstr "Caricamento della cartella…"
+
+#: src/main.cpp:424
+msgid "This folder is empty."
+msgstr "Questa cartella è vuota."
+
+#: src/main.cpp:458
+msgid "Folder"
+msgstr "Cartella"
+
+#: src/main.cpp:458
+msgid "File"
+msgstr "File"
+
+#: src/main.cpp:515
+msgid "Usage: plainroot-filemanager [DIRECTORY]"
+msgstr "Uso: plainroot-filemanager [DIRECTORY]"
+
+#: src/main.cpp:545
+msgid "File Manager"
+msgstr "Gestore file"
+
+#: src/main.cpp:580
+msgid "Could not start the file manager."
+msgstr "Impossibile avviare il gestore file."
+
+#~ msgid "Open With"
+#~ msgstr "Öffnen mit"
+
+msgid "Back"
+msgstr "Indietro"
+
+msgid "Forward"
+msgstr "Avanti"
+
+msgid "More"
+msgstr "Altro"
+
+msgid "Edit location"
+msgstr "Modifica posizione"
+
+msgid "Trash"
+msgstr "Cestino"
+
+msgid "Restore"
+msgstr "Ripristina"
+
+msgid "Rename"
+msgstr "Rinomina"
+
+msgid "Cut"
+msgstr "Taglia"
+
+msgid "Move here"
+msgstr "Sposta qui"
+
+msgid "Select multiple"
+msgstr "Seleziona più elementi"
+
+msgid "Set default application…"
+msgstr "Imposta applicazione predefinita…"
+
+msgid "Original location"
+msgstr "Posizione originale"
+
+msgid "Deleted on"
+msgstr "Eliminato il"
+
+msgid "Close File Manager"
+msgstr "Chiudi Gestore file"
+
+msgid "Find in this folder"
+msgstr "Cerca in questa cartella"
+
+msgid "Clear filter"
+msgstr "Cancella filtro"
+
+msgid "Close preview"
+msgstr "Chiudi l'anteprima"
+
+msgid "Filter"
+msgstr "Filtra"
+
+msgid "No matching files."
+msgstr "Nessun file corrispondente."
+
+msgid "Toggle floating mode"
+msgstr "Attiva o disattiva la modalità mobile"
+
+#, c-format
+msgid "%zu item"
+msgid_plural "%zu items"
+msgstr[0] "%zu elemento"
+msgstr[1] "%zu elementi"
+
+#, c-format
+msgid "%zu selected item"
+msgid_plural "%zu selected items"
+msgstr[0] "%zu elemento selezionato"
+msgstr[1] "%zu elementi selezionati"
